@@ -1,10 +1,12 @@
-// Sri Raghavendra sync – version 4
+// Sri Raghavendra sync – version 5 (adds PDF bill links)
 // Paste into Extensions > Apps Script of your Google Sheet, set KEY, save, then Deploy > Manage deployments > edit > New version.
 const KEY = 'abcd';
 
 function doPost(e) {
   if (!e || !e.postData) return out({ ok: false, error: 'Run testPost in the editor, or sync from the app' });
   const props = PropertiesService.getScriptProperties();
+  const peek = (function () { try { return JSON.parse(e.postData.contents); } catch (x) { return {}; } })();
+  if (peek.action === 'billpdf') return saveBillPdf(peek);
   props.setProperty('attempt', new Date().toISOString());
   const lock = LockService.getScriptLock();
   lock.waitLock(60000);
@@ -37,7 +39,7 @@ function doPost(e) {
     const now = new Date().toISOString();
     props.setProperty('last', now);
     props.deleteProperty('error');
-    return out({ ok: true, time: now, v: 4 });
+    return out({ ok: true, time: now, v: 5 });
   } catch (err) {
     const msg = String(err && err.message ? err.message : err);
     props.setProperty('error', msg);
@@ -54,7 +56,13 @@ function doGet(e) {
   const props = PropertiesService.getScriptProperties();
   const action = e.parameter.action;
   if (action === 'status') {
-    return out({ ok: true, v: 4, last: props.getProperty('last') || 'never', attempt: props.getProperty('attempt') || 'never', error: props.getProperty('error') || '' }, cb);
+    return out({ ok: true, v: 5, last: props.getProperty('last') || 'never', attempt: props.getProperty('attempt') || 'never', error: props.getProperty('error') || '' }, cb);
+  }
+  if (action === 'billurl') {
+    const it = billFolder().getFilesByName(String(e.parameter.name || ''));
+    let f = null;
+    while (it.hasNext()) { const x = it.next(); if (!x.isTrashed() && (!f || x.getDateCreated() > f.getDateCreated())) f = x; }
+    return out(f ? { ok: true, url: billUrl(f) } : { ok: false, error: 'not found' }, cb);
   }
   const bk = backupSheet(SpreadsheetApp.getActiveSpreadsheet());
   const n = Math.max(0, bk.getLastRow() - 1);
@@ -149,6 +157,55 @@ function out(o, cb) {
     return ContentService.createTextOutput(cb + '(' + s + ')').setMimeType(ContentService.MimeType.JAVASCRIPT);
   }
   return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.JSON);
+}
+
+// ---------- PDF bills in Google Drive ----------
+// Each bill is a separate file. Only that file is shared ("anyone with the link can view");
+// the folder itself stays private. Bill files older than 60 days are deleted automatically.
+const BILL_FOLDER = 'Sri Raghavendra Bills';
+const KEEP_DAYS = 60;
+
+function billFolder() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('billFolder');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (x) {} }
+  const it = DriveApp.getFoldersByName(BILL_FOLDER);
+  const f = it.hasNext() ? it.next() : DriveApp.createFolder(BILL_FOLDER);
+  props.setProperty('billFolder', f.getId());
+  return f;
+}
+function billUrl(f) { return 'https://drive.google.com/file/d/' + f.getId() + '/view?usp=sharing'; }
+
+function saveBillPdf(body) {
+  try {
+    if (body.key !== KEY) throw new Error('Wrong sync key sent by the app');
+    const name = String(body.name || '').replace(/[^A-Za-z0-9_.-]/g, '_');
+    if (!/\.pdf$/.test(name) || !body.data) throw new Error('No PDF sent');
+    const folder = billFolder();
+    const old = folder.getFilesByName(name);
+    while (old.hasNext()) old.next().setTrashed(true);
+    const f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(body.data), 'application/pdf', name));
+    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    cleanOldBills(folder);
+    return out({ ok: true, url: billUrl(f) });
+  } catch (err) {
+    return out({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
+}
+
+function cleanOldBills(folder) {
+  const props = PropertiesService.getScriptProperties();
+  const today = new Date().toISOString().slice(0, 10);
+  if (props.getProperty('cleaned') === today) return;          // once a day is enough
+  props.setProperty('cleaned', today);
+  const limit = Date.now() - KEEP_DAYS * 86400000, it = folder.getFiles();
+  while (it.hasNext()) { const f = it.next(); if (f.getDateCreated().getTime() < limit) f.setTrashed(true); }
+}
+
+// Run this once from the editor so Google asks you to allow Drive access
+function testDrive() {
+  const f = billFolder();
+  Logger.log('Bill folder ready: ' + f.getName() + ' – ' + f.getUrl());
 }
 
 // Test from the editor: choose testPost and press Run

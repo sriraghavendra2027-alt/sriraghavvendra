@@ -191,7 +191,7 @@ nav button.on svg{background:var(--blue2)}
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbx58t5OQ57saiLuHkglUC_q2IxvFJTgLfySKeBvOjQxKhWcPkdc2iMbQsFRrWU_OIUTOA/exec';
 const SYNC_KEY = 'abcd';
 /* ========================================================================== */
-const APP_VERSION = '32';
+const APP_VERSION = '38';
 const syncUrl = () => SYNC_URL || S.settings.url || '';
 const syncKey = () => SYNC_URL ? SYNC_KEY : (S.settings.key || '');
 
@@ -786,6 +786,21 @@ function routeData(boyId, date) {
   for (const s of list) for (const d of s.give) { const t = take[d.productId] || (take[d.productId] = { q: 0, l: 0 }); t.q += num(d.packets); t.l += dLitres(d); }
   return { list, take };
 }
+function skipReason(c, pid, date) {
+  const pz = (c.pauses || []).find(x => x.from <= date && date <= x.to && (x.what === 'Both' || x.what === (isPaper(pid) ? 'Newspaper' : 'Milk')));
+  return pz ? (pz.from === pz.to ? 'stopped today' : 'stopped till ' + fmtDate(pz.to).slice(0, 5)) + (pz.note ? ', ' + pz.note : '') : 'not today';
+}
+/* note for a house: whole house skipped -> NO MILK / NO PAPER; otherwise name only the items not taken */
+function stopNote(s, date) {
+  const gm = s.give.some(d => !isPaper(d.productId)), gp = s.give.some(d => isPaper(d.productId));
+  const nm = s.no.filter(x => !isPaper(x.pid)), np = s.no.filter(x => isPaper(x.pid));
+  if (!s.give.length) return { full: true, what: nm.length && np.length ? 'NO MILK & NO PAPER' : nm.length ? 'NO MILK' : 'NO PAPER', why: skipReason(s.c, s.no[0].pid, date) };
+  const groups = {};
+  const add = (label, pid) => { const r = skipReason(s.c, pid, date); (groups[r] = groups[r] || []).push(label); };
+  if (nm.length) { if (gm) nm.forEach(x => add(prodName(x.pid), x.pid)); else add('milk', nm[0].pid); }
+  if (np.length) { if (gp) np.forEach(x => add(prodName(x.pid), x.pid)); else add('paper', np[0].pid); }
+  return { full: false, text: Object.keys(groups).map(r => 'no ' + groups[r].join(', ') + ' (' + r + ')').join('; ') };
+}
 function routeText(boyId, date) {
   const b = boy(boyId) || {}, { list, take } = routeData(boyId, date);
   const day = new Date(date + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -794,20 +809,13 @@ function routeText(boyId, date) {
   const papQ = tk.filter(k => isPaper(k)).reduce((a, k) => a + take[k].q, 0);
   const noCount = list.filter(s => !s.give.length).length;
   const pauseOf = (c, pid) => (c.pauses || []).find(x => x.from <= date && date <= x.to && (x.what === 'Both' || x.what === (isPaper(pid) ? 'Newspaper' : 'Milk')));
-  const noLabel = s => {
-    const milkNo = s.no.some(x => !isPaper(x.pid)), papNo = s.no.some(x => isPaper(x.pid));
-    const what = milkNo && papNo ? 'NO MILK & NO PAPER' : milkNo ? 'NO MILK' : 'NO PAPER';
-    const pz = pauseOf(s.c, s.no[0].pid);
-    const why = pz ? (pz.from === pz.to ? 'stopped today' : `stopped till ${fmtDate(pz.to).slice(0, 5)}`) + (pz.note ? ', ' + pz.note : '') : 'not today';
-    return { what, why };
-  };
   let n = 0;
   const lines = list.map(s => {
     const c = s.c, where = c.address && c.area && c.address.includes(c.area) ? c.address : [c.address, c.area].filter(Boolean).join(', ');
-    if (!s.give.length) { const l = noLabel(s); return `🔴 *${l.what}* – ~${c.name}~${where ? ' (' + where + ')' : ''} – ${l.why}`; }
+    if (!s.give.length) { const l = stopNote(s, date); return `🔴 *${l.what}* – ~${c.name}~${where ? ' (' + where + ')' : ''} – ${l.why}`; }
     n++;
     const items = s.give.map(d => `${prodName(d.productId)} × ${r2(num(d.packets))}${extraOf(d) ? ' (+' + r2(extraOf(d)) + ' extra)' : ''}${lessOf(d) ? ' (usually ' + r2(num(d.planned)) + ')' : ''}`).join(', ');
-    const part = s.no.length ? ` – 🔴 ${noLabel(s).what.toLowerCase()} (${noLabel(s).why})` : '';
+    const part = s.no.length ? ` – 🔴 ${stopNote(s, date).text}` : '';
     return `${n}. ${c.name}${where ? ' (' + where + ')' : ''}: ${items}${part}`;
   });
   return `*${S.settings.business}* – ${b.name || ''}\nDelivery list: ${day}\n\n` +
@@ -870,14 +878,12 @@ async function routePdf(boyId, date) {
   y = doc.lastAutoTable.finalY + 6;
   if (noCount) { doc.setTextColor(...RED); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text('NO MILK today: ' + noCount + (noCount === 1 ? ' house' : ' houses') + ' (marked in red below)', 14, y); y += 4; doc.setTextColor(20, 33, 61); doc.setFont('helvetica', 'normal'); }
   const pauseOf = (c, pid) => (c.pauses || []).find(x => x.from <= date && date <= x.to && (x.what === 'Both' || x.what === (isPaper(pid) ? 'Newspaper' : 'Milk')));
-  const why = s => { const pz = pauseOf(s.c, s.no[0].pid); return pz ? (pz.from === pz.to ? 'stopped today' : 'stopped till ' + fmtDate(pz.to).slice(0, 5)) + (pz.note ? ', ' + pz.note : '') : 'not today'; };
-  const noWhat = s => { const m = s.no.some(x => !isPaper(x.pid)), p = s.no.some(x => isPaper(x.pid)); return m && p ? 'NO MILK & NO PAPER' : m ? 'NO MILK' : 'NO PAPER'; };
   let n = 0;
   const body = list.map(s => {
     const c = s.c, where = c.address && c.area && c.address.includes(c.area) ? c.address : [c.address, c.area].filter(Boolean).join(', ');
-    if (!s.give.length) return { no: true, row: ['X', c.name, where, '-', noWhat(s) + ' - ' + why(s)] };
+    if (!s.give.length) { const l = stopNote(s, date); return { no: true, row: ['X', c.name, where, '-', l.what + ' - ' + l.why] }; }
     n++;
-    return { no: false, part: s.no.length > 0, row: [String(n), c.name, where, s.give.map(d => prodName(d.productId) + ' x ' + r2(num(d.packets)) + (extraOf(d) ? ' (+' + r2(extraOf(d)) + ' extra)' : '') + (lessOf(d) ? ' (usually ' + r2(num(d.planned)) + ')' : '')).join('\n'), s.no.length ? noWhat(s).toLowerCase() + ' (' + why(s) + ')' : ''] };
+    return { no: false, part: s.no.length > 0, row: [String(n), c.name, where, s.give.map(d => prodName(d.productId) + ' x ' + r2(num(d.packets)) + (extraOf(d) ? ' (+' + r2(extraOf(d)) + ' extra)' : '') + (lessOf(d) ? ' (usually ' + r2(num(d.planned)) + ')' : '')).join('\n'), s.no.length ? stopNote(s, date).text : ''] };
   });
   doc.autoTable({ startY: y + 2, head: [['#', 'Customer', 'Address', 'Milk / newspaper', 'Note']], body: body.map(r => r.row),
     theme: 'grid', headStyles: { fillColor: BLUE }, styles: { fontSize: 10, cellPadding: 2, valign: 'middle' },
@@ -975,14 +981,12 @@ function routeHTML(boyId, date) {
   const milkQ = tk.filter(k => !isPaper(k)).reduce((a, k) => a + take[k].q, 0), milkL = tk.filter(k => !isPaper(k)).reduce((a, k) => a + take[k].l, 0), papQ = tk.filter(k => isPaper(k)).reduce((a, k) => a + take[k].q, 0);
   const noCount = list.filter(x => !x.give.length).length;
   const pauseOf = (c, pid) => (c.pauses || []).find(x => x.from <= date && date <= x.to && (x.what === 'Both' || x.what === (isPaper(pid) ? 'Newspaper' : 'Milk')));
-  const why = st => { const pz = pauseOf(st.c, st.no[0].pid); return pz ? (pz.from === pz.to ? 'stopped today' : 'stopped till ' + fmtDate(pz.to).slice(0, 5)) + (pz.note ? ', ' + pz.note : '') : 'not today'; };
-  const noWhat = st => { const m = st.no.some(x => !isPaper(x.pid)), p = st.no.some(x => isPaper(x.pid)); return m && p ? 'NO MILK & NO PAPER' : m ? 'NO MILK' : 'NO PAPER'; };
   let n = 0;
   const rows = list.map(st => {
     const c = st.c, where = c.address && c.area && c.address.includes(c.area) ? c.address : [c.address, c.area].filter(Boolean).join(', ');
-    if (!st.give.length) return `<tr class="no"><td>✕</td><td>${esc(c.name)}</td><td>${esc(where)}</td><td>–</td><td>${esc(noWhat(st) + ' – ' + why(st))}</td><td></td></tr>`;
+    if (!st.give.length) return `<tr class="no"><td>✕</td><td>${esc(c.name)}</td><td>${esc(where)}</td><td>–</td><td>${esc(stopNote(st, date).what + ' – ' + stopNote(st, date).why)}</td><td></td></tr>`;
     n++;
-    return `<tr><td>${n}</td><td><b>${esc(c.name)}</b></td><td>${esc(where)}</td><td>${st.give.map(d => esc(prodName(d.productId)) + ' × ' + r2(num(d.packets)) + (extraOf(d) ? ' (+' + r2(extraOf(d)) + ' extra)' : '') + (lessOf(d) ? ' <b style="color:#b3261e">(usually ' + r2(num(d.planned)) + ')</b>' : '')).join('<br>')}</td><td class="warn">${st.no.length ? esc(noWhat(st).toLowerCase() + ' (' + why(st) + ')') : ''}</td><td><div class="box"></div></td></tr>`;
+    return `<tr><td>${n}</td><td><b>${esc(c.name)}</b></td><td>${esc(where)}</td><td>${st.give.map(d => esc(prodName(d.productId)) + ' × ' + r2(num(d.packets)) + (extraOf(d) ? ' (+' + r2(extraOf(d)) + ' extra)' : '') + (lessOf(d) ? ' <b style="color:#b3261e">(usually ' + r2(num(d.planned)) + ')</b>' : '')).join('<br>')}</td><td class="warn">${st.no.length ? esc(stopNote(st, date).text) : ''}</td><td><div class="box"></div></td></tr>`;
   }).join('');
   return `<div class="rt"><div class="hd"><div><h4>${esc(s.business)}</h4><small>${esc(s.tagline || '')}</small></div>
     <div style="text-align:right"><b>DELIVERY LIST</b><br><b>${esc(b.name || '')}</b><br><small>${esc(day)}</small></div></div>
@@ -1192,28 +1196,90 @@ function bills() {
   $('#genAll').onclick = () => { let n = 0; rows.forEach(x => { if (x.b.milk > 0 || x.b.paper > 0) { saveInvoice(x.c.id, m); n++; } }); render(); saveSync(n + ' invoices saved'); };
   $('#sendAll').onclick = () => sendQueue(m);
 }
+/* ---------- PDF bill links (saved in your Google Drive by the script) ---------- */
+const billSig = (c, m) => hashStr(billText(c, m));
+const billFile = (c, m) => { const i = invOf(c.id, m); return 'Bill_' + (i ? i.no : m) + '_' + safeName(c.name) + '.pdf'; };
+const linkReady = (c, m) => { const i = invOf(c.id, m); return i && i.pdfUrl && i.pdfSig === billSig(c, m) ? i.pdfUrl : ''; };
+const withLink = (text, url) => url ? text + '\n\n📄 *Download your bill (PDF):*\n' + url : text;
+async function billLink(cid, m) {
+  const c = cust(cid); if (!c) throw new Error('Customer not found');
+  const inv = saveInvoice(cid, m), ready = linkReady(c, m); if (ready) return ready;
+  if (!syncUrl()) throw new Error('Google Sheets link is not set');
+  if (await scriptVersion() < 5) { scriptV = 0; throw new Error('Update the Google script to version 5 (guide section 25)'); }
+  const sig = billSig(c, m), name = billFile(c, m);
+  const data = (await invoicePdf(c, m)).output('datauristring').split(',')[1];
+  const body = JSON.stringify({ key: syncKey(), action: 'billpdf', name, data });
+  let j = null;
+  try { const res = await fetch(syncUrl(), { method: 'POST', body }); j = await res.json(); } catch (e) { j = null; }
+  if (j && !j.ok) throw new Error(j.error || 'Could not save the PDF');
+  let url = j && j.url;
+  if (!url) {
+    try { await fetch(syncUrl(), { method: 'POST', body, mode: 'no-cors' }); } catch (e) { throw new Error('Cannot reach Google: ' + e.message); }
+    for (let k = 0; k < 4 && !url; k++) {
+      await new Promise(r => setTimeout(r, 1500));
+      const r = await scriptGet('action=billurl&name=' + encodeURIComponent(name));
+      if (r.ok) url = r.url;
+    }
+    if (!url) throw new Error('Google did not return the PDF link');
+  }
+  inv.pdfUrl = url; inv.pdfSig = sig; save();
+  return url;
+}
+const prep = { m: '', busy: false, err: {} };
+async function prepareLinks(m, list) {
+  if (prep.busy && prep.m === m) return;
+  const todo = list.filter(x => { const i = invOf(x.c.id, m); return !(i && i.sent) && !linkReady(x.c, m) && !prep.err[x.c.id]; });
+  if (!todo.length) return;
+  prep.m = m; prep.busy = true;
+  await Promise.resolve();
+  try {
+    for (const x of todo) {
+      if (prep.m !== m) break;
+      if (linkReady(x.c, m) || prep.err[x.c.id]) continue;
+      try { await billLink(x.c.id, m); }
+      catch (e) { prep.err[x.c.id] = e.message; if (/version 5|not set|reach Google/.test(e.message)) break; }
+      if ($('#qList') && UI.queue === m) sendQueue(m);
+    }
+  } finally { prep.busy = false; if ($('#qList') && UI.queue === m) sendQueue(m); }
+}
 function sendQueue(m) {
+  UI.queue = m;
   const list = S.customers.map(c => ({ c, b: monthBill(c.id, m) })).filter(x => x.b.due > 0 && x.c.phone && (!UI.route || x.c.area === UI.route))
     .sort((a, b) => (a.c.area || '').localeCompare(b.c.area || '') || a.c.name.localeCompare(b.c.name));
   list.forEach(x => saveInvoice(x.c.id, m)); save();
   const st = x => (invOf(x.c.id, m) || {}).sent || '';
   const next = list.find(x => !st(x));
   const done = list.filter(x => st(x) && st(x) !== 'skipped').length;
-  openSheet(`<h3>Send ${monthName(m)} bills${UI.route ? ' – ' + esc(UI.route) : ''}</h3>
-    <p class="muted" style="margin-top:0">${done} of ${list.length} sent. Tap the green button, choose WhatsApp and ${next ? esc(next.c.name) : 'the customer'}, press Send, then come back – the next customer is ready.</p>
-    ${next ? `<button class="btn wa" style="width:100%;min-height:62px;font-size:17px" id="qPdf">📄 Send PDF to ${esc(next.c.name)} · ${money(next.b.due)}</button>
-      <a class="btn alt" style="width:100%;margin-top:8px" id="qNext" target="_blank" rel="noopener" href="${waLink(next.c.phone, billText(next.c, m))}">Send as WhatsApp text instead</a>
-      <button class="btn alt" id="qSkip" style="width:100%;margin-top:8px">Skip ${esc(next.c.name)}</button>` : `<div class="card"><b>All bills done ✓</b></div>`}
-    <div class="list" style="margin-top:12px">${list.map(x => `<div class="item"><div class="t"><b>${esc(x.c.name)}</b><small>${esc(x.c.area || '')} · due ${money(x.b.due)}</small></div>${st(x) === 'skipped' ? '<span class="tag no">Skipped</span>' : st(x) ? '<span class="tag ok">Sent</span>' : ''}</div>`).join('') || '<div class="item muted">No customers with a due amount and phone number.</div>'}</div>
-    <div class="grid2" style="margin-top:12px"><button class="btn alt" id="qReset">Start again</button><button class="btn alt" id="cl">Close</button></div>`);
-  const mark = v => { const inv = S.invoices.find(i => i.customerId === next.c.id && i.month === m); inv.sent = v; save(); };
+  const useLinks = !!syncUrl();
+  const url = next && linkReady(next.c, m), err = next && prep.err[next.c.id];
+  const tag = x => st(x) === 'skipped' ? '<span class="tag no">Skipped</span>' : st(x) ? '<span class="tag ok">Sent</span>'
+    : !useLinks ? '' : linkReady(x.c, m) ? '<span class="tag">PDF ready</span>' : prep.err[x.c.id] ? '<span class="tag no">PDF failed</span>' : '<span class="tag">Preparing…</span>';
+  let main = '';
   if (next) {
-    $('#qNext').addEventListener('click', () => { mark(today()); setTimeout(() => sendQueue(m), 400); });
+    const label = `${esc(next.c.name)} · ${money(next.b.due)}`;
+    main = !useLinks
+      ? `<a class="btn wa" style="width:100%;min-height:62px;font-size:17px" id="qGo" target="_blank" rel="noopener" href="${waLink(next.c.phone, billText(next.c, m))}">Send bill to ${label}</a>`
+      : url ? `<a class="btn wa" style="width:100%;min-height:62px;font-size:17px" id="qGo" target="_blank" rel="noopener" href="${waLink(next.c.phone, withLink(billText(next.c, m), url))}">Send bill + PDF to ${label}</a>`
+      : err ? `<div class="card" style="border-color:var(--red)"><b>PDF link failed for ${esc(next.c.name)}</b><p class="muted" style="margin:4px 0 8px">${esc(err)}</p><button class="btn alt sm" id="qRetry">Try again</button></div>
+          <a class="btn wa" style="width:100%;min-height:62px;font-size:17px;margin-top:8px" id="qGo" target="_blank" rel="noopener" href="${waLink(next.c.phone, billText(next.c, m))}">Send bill without PDF to ${label}</a>`
+      : `<button class="btn wa" style="width:100%;min-height:62px;font-size:17px;opacity:.6" disabled>Preparing ${esc(next.c.name)}'s PDF…</button>`;
+  }
+  openSheet(`<h3>Send ${monthName(m)} bills${UI.route ? ' – ' + esc(UI.route) : ''}</h3>
+    <p class="muted" style="margin-top:0">${done} of ${list.length} sent. Tap the green button – WhatsApp opens ${next ? esc(next.c.name) + "'s" : 'the customer\'s'} chat with the bill${useLinks ? ' and PDF link' : ''}. Press Send, then come back for the next customer.</p>
+    ${next ? `${main}
+      <div class="grid2" style="margin-top:8px"><button class="btn alt" id="qPdf">Share PDF file</button><button class="btn alt" id="qSkip">Skip ${esc(next.c.name)}</button></div>` : `<div class="card"><b>All bills done ✓</b></div>`}
+    <div class="list" id="qList" style="margin-top:12px">${list.map(x => `<div class="item"><div class="t"><b>${esc(x.c.name)}</b><small>${esc(x.c.area || '')} · due ${money(x.b.due)}</small></div>${tag(x)}</div>`).join('') || '<div class="item muted">No customers with a due amount and phone number.</div>'}</div>
+    <div class="grid2" style="margin-top:12px"><button class="btn alt" id="qReset">Start again</button><button class="btn alt" id="cl">Close</button></div>`);
+  const mark = v => { const inv = invOf(next.c.id, m); inv.sent = v; save(); };
+  if (next) {
+    $('#qGo') && $('#qGo').addEventListener('click', () => { mark(today()); setTimeout(() => sendQueue(m), 400); });
     $('#qSkip').onclick = () => { mark('skipped'); sendQueue(m); };
     $('#qPdf').onclick = async () => { if (await shareInvoicePdf(next.c.id, m)) { mark(today()); setTimeout(() => sendQueue(m), 300); } };
+    if ($('#qRetry')) $('#qRetry').onclick = () => { delete prep.err[next.c.id]; scriptV = 0; sendQueue(m); };
   }
-  $('#qReset').onclick = () => { list.forEach(x => { const inv = S.invoices.find(i => i.customerId === x.c.id && i.month === m); if (inv) inv.sent = ''; }); save(); sendQueue(m); };
-  $('#cl').onclick = () => { closeSheet(); render(); };
+  $('#qReset').onclick = () => { list.forEach(x => { const inv = invOf(x.c.id, m); if (inv) inv.sent = ''; }); prep.err = {}; save(); sendQueue(m); };
+  $('#cl').onclick = () => { UI.queue = ''; closeSheet(); render(); };
+  if (useLinks) prepareLinks(m, list);
 }
 function saveInvoice(cid, m, manualService) {
   let inv = S.invoices.find(i => i.customerId === cid && i.month === m);
@@ -1230,16 +1296,26 @@ function saveInvoice(cid, m, manualService) {
 function billText(c, m) {
   const b = monthBill(c.id, m);
   const inv = S.invoices.find(i => i.customerId === c.id && i.month === m);
-  const line = pid => { const x = b.by[pid]; return `${prodName(pid === '_old' ? '' : pid)}: ${r2(x.packets)} ${unitOf(pid, x.packets)}${x.extra ? ' (incl. ' + r2(x.extra) + ' extra)' : ''} = ${money(x.amount)}`; };
+  const W = 14, amt = n => Math.round(num(n)).toLocaleString('en-IN');
+  const wrap = t => { const out = []; let cur = ''; String(t).split(' ').forEach(w => { while (w.length > W) { if (cur) { out.push(cur); cur = ''; } out.push(w.slice(0, W)); w = w.slice(W); } if (!w) return; if ((cur ? cur + ' ' + w : w).length <= W) cur = cur ? cur + ' ' + w : w; else { out.push(cur); cur = w; } }); if (cur) out.push(cur); return out.length ? out : ['']; };
+  const row = (name, q, a, x = '') => wrap(name).map((n, i) => n.padEnd(W) + (i ? '' : String(q).padStart(4) + String(x).padStart(4) + String(a).padStart(8))).map(x => x.trimEnd()).join('\n');
+  const rule = '-'.repeat(W + 16);
+  const item = pid => { const x = b.by[pid]; return row(prodName(pid === '_old' ? '' : pid), r2(x.packets), amt(x.amount), x.extra ? r2(x.extra) : ''); };
   const mk = Object.keys(b.by).filter(k => !b.by[k].paper), nk = Object.keys(b.by).filter(k => b.by[k].paper);
+  const t = [row('Item', 'Qty', 'Rs', 'Ext'), rule];
+  if (mk.length) t.push('MILK', ...mk.map(item), row('Total milk', r2(b.packets), amt(b.milk), b.extra ? r2(b.extra) : ''), `(${r2(b.litres)} litres)`, rule);
+  if (nk.length) t.push('NEWSPAPERS', ...nk.map(item), row('Total papers', r2(b.copies), amt(b.paper), b.pextra ? r2(b.pextra) : ''), rule);
+  if (!mk.length && !nk.length) t.push('Nothing delivered', rule);
+  if (b.service) t.push(row('Service charge', '', amt(b.service)));
+  if (b.prev > 0) t.push(row('Previous due', '', amt(b.prev)));
+  else if (b.prev < 0) t.push(row('Advance paid', '', '-' + amt(-b.prev)));
+  if (b.paid) t.push(row('Paid this month', '', '-' + amt(b.paid)));
+  t.push(rule, row('TOTAL DUE', '', amt(b.due)));
   return `*${S.settings.business}*${S.settings.tagline ? '\n' + S.settings.tagline : ''}\nBill – ${monthName(m)}${inv ? ' (' + inv.no + ')' : ''}\nCustomer: ${c.name}\n\n` +
-    (mk.length ? mk.map(line).join('\n') + `\nTotal milk: ${pk(b.packets)} / ${L(b.litres)} = ${money(b.milk)}\n\n` : '') +
-    (nk.length ? nk.map(line).join('\n') + `\nTotal newspapers: ${cp(b.copies)} = ${money(b.paper)}\n\n` : '') +
-    (b.service ? `Service charge: ${money(b.service)}\n` : '') +
-    (b.prev > 0 ? `Previous due: ${money(b.prev)}\n` : b.prev < 0 ? `Advance paid earlier: − ${money(-b.prev)}\n` : '') +
-    (b.paid ? `Paid this month: − ${money(b.paid)}\n` : '') +
+    '```\n' + t.join('\n') + '\n```\nQty = packets/copies, Ext = extra\n' +
     `*Total due: ${money(b.due)}*\n\n` + payLines().join('\n') + `\nThank you!`;
 }
+const plainText = t => t.replace(/```\n?/g, '');
 function invRows(b, paper) {
   const ks = Object.keys(b.by).filter(k => !!b.by[k].paper === paper);
   if (!ks.length) return '';
@@ -1272,17 +1348,41 @@ function invoiceSheet(cid, m) {
     <label for="iSvc">Service charge for ${monthName(m)} (₹) – change only for this bill</label>
     <div class="row" style="flex-wrap:nowrap"><input id="iSvc" type="text" autocomplete="off" inputmode="decimal" value="${b.service}"><button class="btn alt sm" id="iSvcSet" style="flex:none">Update</button></div>
     <div class="grid2" style="margin-top:12px"><button class="btn" id="iSave">${syncUrl() ? 'Save & sync' : 'Save invoice'}</button><button class="btn alt" id="iPrint">Print / PDF</button>
-    <button class="btn wa" id="iPdf">📄 Send PDF</button>${c.phone ? `<a class="btn alt" target="_blank" rel="noopener" id="iWa" href="${waLink(c.phone, billText(c, m))}">WhatsApp text</a>` : '<span></span>'}
-    ${c.phone ? `<a class="btn alt" href="${smsLink(c.phone, billText(c, m))}">SMS</a>` : ''}
-    <button class="btn alt" id="iPay">+ Payment</button><button class="btn alt" id="iCopy">Copy text</button></div>
+    <button class="btn alt" id="iPdf">Share PDF file</button><button class="btn alt" id="iPay">+ Payment</button></div>
+    <div class="card" style="margin-top:14px;padding:12px">
+      <div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><h2 style="margin:0;flex:1">WhatsApp message</h2><button class="btn alt sm" id="iReset" style="flex:none">Reset</button></div>
+      <p class="muted" style="margin:0 0 6px" id="iNote">You can change the text before sending.</p>
+      <textarea id="iMsg" rows="14" style="font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;min-height:320px;background:var(--blue2);border-color:var(--line)">${esc(billText(c, m))}</textarea>
+      ${c.phone ? `<a class="btn wa" style="width:100%;min-height:58px;font-size:17px;margin-top:8px" target="_blank" rel="noopener" id="iWa" href="#">${syncUrl() ? 'Send on WhatsApp + PDF' : 'Send on WhatsApp'}</a>` : ''}
+      <div style="display:grid;grid-template-columns:${c.phone ? '1fr 1fr' : '1fr'};gap:8px;margin-top:8px">${c.phone ? `<a class="btn alt" id="iSms" href="#">SMS</a>` : ''}<button class="btn alt" id="iCopy">Copy</button></div>
+      ${c.phone ? '' : '<p class="muted" style="margin:6px 0 0">Add a phone number to this customer to send on WhatsApp.</p>'}
+    </div>
     <button class="btn alt" style="width:100%;margin-top:8px" id="cl">Close</button>`);
+  const msg = () => $('#iMsg').value;
+  const links = () => { if ($('#iWa')) $('#iWa').href = waLink(c.phone, msg()); if ($('#iSms')) $('#iSms').href = smsLink(c.phone, plainText(msg())); };
+  links();
+  $('#iMsg').oninput = links;
+    const strip = t => t.replace(/\n\n📄 \*Download your bill \(PDF\):\*\n\S+$/, '');
+  $('#iReset').onclick = () => { $('#iMsg').value = withLink(billText(c, m), linkReady(c, m)); links(); };
+  const wa = $('#iWa'), note = $('#iNote');
+  const busy = on => { if (!wa) return; wa.style.opacity = on ? '.55' : ''; wa.style.pointerEvents = on ? 'none' : ''; };
+  if (syncUrl() && c.phone) {
+    const put = u => { $('#iMsg').value = withLink(strip(msg()), u); links(); note.textContent = 'PDF link added. You can change the text before sending.'; };
+    const ready = linkReady(c, m);
+    if (ready) put(ready);
+    else {
+      busy(true); wa.textContent = 'Preparing PDF…'; note.textContent = 'Saving the PDF to Google Drive…';
+      billLink(cid, m).then(u => { if (!$('#iMsg')) return; put(u); wa.textContent = 'Send on WhatsApp + PDF'; busy(false); })
+        .catch(e => { if (!$('#iMsg')) return; wa.textContent = 'Send on WhatsApp'; busy(false); note.innerHTML = '<span style="color:var(--red)">PDF link failed: ' + esc(e.message) + '</span> – the message will go without it.'; });
+    }
+  }
   $('#cl').onclick = closeSheet;
   $('#iSvcSet').onclick = () => { saveInvoice(cid, m, num($('#iSvc').value)); invoiceSheet(cid, m); saveSync('Service charge updated'); };
   $('#iSave').onclick = () => { const i = saveInvoice(cid, m); invoiceSheet(cid, m); saveSync('Saved ' + i.no); };
   if ($('#iWa')) $('#iWa').addEventListener('click', () => { const i = saveInvoice(cid, m); i.sent = today(); save(); });
   $('#iPdf').onclick = async () => { if (await shareInvoicePdf(cid, m)) saveSync('Bill shared'); };
   $('#iPay').onclick = () => editForm('payments', null, { customerId: cid, amount: b.due > 0 ? b.due : '' });
-  $('#iCopy').onclick = () => { navigator.clipboard.writeText(billText(c, m)).then(() => toast('Copied'), () => toast('Copy not allowed')); };
+  $('#iCopy').onclick = () => { navigator.clipboard.writeText(msg()).then(() => toast('Copied – paste it in WhatsApp'), () => { $('#iMsg').select(); toast('Select all and copy'); }); };
   $('#iPrint').onclick = () => { const p = $('#printArea'); p.innerHTML = invoiceHTML(c, m); p.classList.remove('hide'); window.print(); setTimeout(() => p.classList.add('hide'), 500); };
 }
 
@@ -1740,9 +1840,24 @@ function settings() {
     <label for="s_notify">Reminder notifications</label><select id="s_notify"><option value="1" ${s.notify ? 'selected' : ''}>On</option><option value="0" ${!s.notify ? 'selected' : ''}>Off</option></select>
     <p class="muted">Reminds you when today's delivery isn't recorded, when bills are due to be sent, and when there are unsynced changes.</p>
     <button class="btn" style="width:100%;margin-top:10px" type="submit">${syncUrl() ? 'Save settings & sync' : 'Save settings'}</button></form></div>
+    <div class="card"><h2>Test data</h2>
+      ${hasTestData() ? `<p class="muted" style="margin-top:0">Test data is loaded: ${S.customers.filter(c => c.test).length} test customers and ${S.boys.filter(b => b.test).length} test delivery boys. Removing it leaves your real data untouched.</p>
+        <button class="btn red" style="width:100%" id="tdRm">Remove test data</button>`
+      : `<p class="muted" style="margin-top:0">Adds 20 sample customers, 3 delivery boys and a month of deliveries, payments and purchases so you can try every screen. Everything is marked as test and can be removed in one tap.</p>
+        <button class="btn alt" style="width:100%" id="tdLoad">Load test data</button>`}</div>
     <p class="muted" style="text-align:center">App version ${APP_VERSION}</p>
 `;
   $('#s_theme').onchange = e => { S.settings.theme = e.target.value; applyTheme(); };
+  if ($('#tdLoad')) $('#tdLoad').onclick = () => {
+    if (!confirm('Load 20 test customers with a month of deliveries? They will also sync to your Google Sheet until you remove them.')) return;
+    toast('Loading test data…');
+    setTimeout(() => { loadTestData(); render(); saveSync('Test data loaded – 20 customers'); }, 50);
+  };
+  if ($('#tdRm')) $('#tdRm').onclick = () => {
+    if (!confirm('Remove all test customers, delivery boys, deliveries, payments and purchases?')) return;
+    const go = () => { removeTestData(); render(); saveSync('Test data removed'); };
+    if (syncUrl()) askPasscode('Remove test data', go); else go();
+  };
   $('#sf').onsubmit = async e => {
     e.preventDefault();
     F.forEach(([k]) => s[k] = $('#s_' + k).value.trim());
@@ -1794,6 +1909,78 @@ function demo() {
     if (i % 2 === 0) S.payments.push({ id: uid(), date: today(), customerId: c.id, amount: 500, mode: 'GPay', notes: '' });
   });
   save(); render(); toast('Sample data loaded');
+}
+
+
+/* ---------- Test data: every record is tagged test:true so it can be removed cleanly ---------- */
+const hasTestData = () => S.customers.some(c => c.test) || S.boys.some(b => b.test) || S.purchases.some(x => x.test) || S.distribution.some(x => x.test);
+function loadTestData() {
+  let seed = 20261217; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const add = (d, n) => { const x = new Date(d + 'T00:00'); x.setDate(x.getDate() + n); return ymd(x); };
+  const t = today(), start = add(t, -30);
+  const R = S.settings.routes.length >= 3 ? S.settings.routes.slice(0, 3) : ['Apilla (Flats)', 'Villa Greens (Villas)', 'Villascapes'];
+  R.forEach(r => { if (!S.settings.routes.includes(r)) S.settings.routes.push(r); });
+  const boys = [['Ravi Kumar', '9876500101', 0], ['Suresh Babu', '9876500102', 1], ['Mahesh', '9876500103', 2]].map(([name, phone, ri]) => ({ id: uid(), name: name + ' (test)', phone, area: R[ri], vehicle: 'Bike', joinDate: start, salary: 9000, active: true, test: true }));
+  S.boys.push(...boys);
+  const P = id => S.products.find(p => p.id === id);
+  const milk = ['p1', 'p2', 'p3', 'p5', 'p7', 'p8', 'p9', 'p10', 'p13', 'p14', 'p17', 'p18'].filter(P), papers = ['n1', 'n2', 'n3', 'n13', 'n14', 'n15'].filter(P);
+  const names = ['Lakshmi Rao', 'Anil Kumar', 'Priya Sharma', 'Mohammed Ali', 'Kavitha Reddy', 'Srinivas Reddy', 'Padma Devi', 'Ramesh Goud', 'Swathi Naidu', 'Venkat Rao',
+    'Anjali Verma', 'Kiran Kumar', 'Farhana Begum', 'Rajesh Patel', 'Sunitha Rani', 'Prakash Jain', 'Divya Menon', 'Naveen Chowdary', 'Rekha Iyer', 'Arjun Varma'];
+  const svc = [['Per month', 100], ['Per month', 50], ['Per packet', 2], ['None', ''], ['Per month', 150], ['Per litre', 3]];
+  const cs = names.map((n, i) => {
+    const ri = i % 3, b = boys[ri], items = [{ productId: pick(milk), packets: 1 + Math.floor(rnd() * 2) }];
+    if (rnd() < .35) { const m2 = pick(milk); if (m2 !== items[0].productId) items.push({ productId: m2, packets: 1 }); }
+    if (rnd() < .5) items.push({ productId: pick(papers), packets: 1 });
+    const [st, sa] = svc[i % svc.length];
+    const c = { id: uid(), name: n, phone: '98480' + String(10000 + i * 37).slice(-5), address: (ri === 0 ? 'Flat ' + (101 + i * 3) + ', Block ' + 'ABC'[i % 3] : 'Villa ' + (10 + i * 2)), area: R[ri], boyId: b.id,
+      items, svcType: st, svcAmt: sa, startDate: start, active: true, notes: 'Test customer', test: true };
+    return c;
+  });
+  S.customers.push(...cs);
+  // one customer stopped for a few days from today
+  cs[3].pauses = [{ id: uid(), from: t, to: add(t, 2), what: 'Both', note: 'out of town' }];
+  // a month of deliveries up to yesterday
+  for (let d = start; d < t; d = add(d, 1)) {
+    for (const c of cs) for (const it of c.items) {
+      const p = P(it.productId); if (!p) continue;
+      let q = it.packets, status = 'Delivered', notes = '';
+      const r = rnd();
+      if (r < .03) { status = 'Skipped'; notes = 'Not today'; }
+      else if (r < .07 && q > 1) q = q - 1;
+      else if (r < .10) q = q + 1;
+      const pr = priceFor(p, d);
+      S.deliveries.push({ id: uid(), date: d, customerId: c.id, productId: p.id, boyId: c.boyId, packets: q, planned: it.packets, extra: false, price: pr, litres: litresOf(p.id, q), amount: r2(q * pr), status, notes });
+      touch(d);
+    }
+  }
+  // payments: most customers paid last month's bill early this month
+  const thisM = t.slice(0, 7), lastM = add(thisM + '-01', -1).slice(0, 7), payDay = thisM + '-0' + (3 + Math.floor(rnd() * 3));
+  ver++;
+  cs.forEach((c, i) => { if (i % 5 === 4) return; const owed = monthMilk(c.id, lastM).amount + monthMilk(c.id, lastM).paper; if (owed > 0) S.payments.push({ id: uid(), date: payDay <= t ? payDay : t, customerId: c.id, amount: r2(owed), mode: pick(['GPay', 'PhonePe', 'GPay', 'Cash']), notes: 'Test payment', test: true }); });
+  // purchases and distribution for the last 7 days
+  for (let k = 7; k >= 1; k--) {
+    const d = add(t, -k), rows = S.deliveries.filter(x => x.date === d && cs.some(c => c.id === x.customerId) && x.status === 'Delivered');
+    const byP = {}; rows.forEach(x => byP[x.productId] = (byP[x.productId] || 0) + num(x.packets));
+    for (const pid in byP) { const p = P(pid), paper = p.cat === 'Newspaper', bought = byP[pid] + (rnd() < .4 ? 1 : 0), ret = bought > byP[pid] && paper ? 1 : 0, cost = paper ? 1.5 : r2(num(p.price) * .9);
+      S.purchases.push({ id: uid(), date: d, productId: pid, qty: bought, cost, returned: ret, supplier: paper ? 'Paper agent' : p.brand + ' dealer', notes: 'Test purchase', test: true, amount: r2((bought - ret) * cost) }); }
+    boys.forEach(b => { const br = rows.filter(x => x.boyId === b.id); S.distribution.push({ id: uid(), date: d, boyId: b.id, packetsOut: br.filter(x => !isPaper(x.productId)).reduce((a, x) => a + num(x.packets), 0), litresOut: r2(br.filter(x => !isPaper(x.productId)).reduce((a, x) => a + litresOf(x.productId, x.packets), 0)), papersOut: br.filter(x => isPaper(x.productId)).reduce((a, x) => a + num(x.packets), 0), packetsBack: '', notes: 'Test', test: true }); });
+  }
+  S.meta.setupDone = true;
+  ver++;
+}
+function removeTestData() {
+  const tc = new Set(S.customers.filter(c => c.test).map(c => c.id)), tb = new Set(S.boys.filter(b => b.test).map(b => b.id));
+  for (const d of S.deliveries) if (tc.has(d.customerId)) touch(d.date);
+  S.deliveries = S.deliveries.filter(d => !tc.has(d.customerId));
+  S.payments = S.payments.filter(x => !x.test && !tc.has(x.customerId));
+  S.invoices = S.invoices.filter(x => !tc.has(x.customerId));
+  S.purchases = S.purchases.filter(x => !x.test);
+  S.distribution = S.distribution.filter(x => !x.test && !tb.has(x.boyId));
+  S.customers = S.customers.filter(c => !c.test);
+  S.boys = S.boys.filter(b => !b.test);
+  S.customers.forEach(c => { if (tb.has(c.boyId)) c.boyId = ''; });
+  ver++;
 }
 
 /* ---------- start ---------- */
