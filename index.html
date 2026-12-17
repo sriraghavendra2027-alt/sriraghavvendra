@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sri Raghavendra</title>
+<meta name="theme-color" content="#0b3d91">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--blue:#0b3d91;--blue2:#e8eefa;--ink:#13213a;--mut:#5d6b82;--line:#dfe5ef;--bg:#f6f8fc;--card:#fff;--acc:#ff7a1a;--ok:#127a3a;--bad:#c0262d}
+@media (prefers-color-scheme:dark){:root{--blue2:#16284a;--ink:#e9eef8;--mut:#9fb0cb;--line:#263552;--bg:#0b1322;--card:#121d33}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;min-height:56px}
+header .ttl{flex:1;min-width:0}
+header h1{font-size:20px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+header #sub{display:block;font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 12px;font-size:15px}
+#sync{font-size:12px;opacity:.85}
+main{padding:14px 14px 24px;max-width:760px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;color:var(--mut);padding:8px 2px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:60px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--blue);font-weight:700}
+@media (prefers-color-scheme:dark){nav button.on{color:#8fb4ff}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat span{font-size:13px;color:var(--mut)}
+.stat.due b{color:var(--acc)}
+h2{font-size:17px;margin:4px 0 10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-size:15px;font-weight:600;min-height:46px;padding:0 16px;text-decoration:none;text-align:center}
+.btn.alt{background:var(--blue2);color:var(--ink)}
+.btn.wa{background:#1f9d55}
+.btn.red{background:var(--bad)}
+.btn.sm{min-height:38px;font-size:14px;padding:0 12px;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 auto}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background-color:var(--card);color:var(--ink);min-height:46px;font-family:inherit}
+select,input[type=date],input[type=month]{height:46px;-webkit-appearance:none;appearance:none;line-height:24px}
+select{padding-right:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235d6b82' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+.filters{padding:12px}
+.filters .lab{display:block;font-size:12px;color:var(--mut);margin:0 0 4px 2px;font-weight:600}
+.dayrow{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:8px;align-items:center}
+.dayrow .nb{height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:22px;line-height:1;padding:0}
+.daylbl{display:flex;justify-content:space-between;align-items:center;margin:0 2px 4px}
+.daylbl b{font-size:14px}
+.daylbl button{border:0;background:none;color:var(--blue);font-weight:700;font-size:14px;padding:4px 0;min-height:32px}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.filters select,.flt select,.flt input[type=month]{height:44px;min-height:44px;font-size:15px;padding:6px 28px 6px 10px;background-position:right 9px center}
+.filters input[type=date]{padding-right:10px}
+.datenav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:stretch}
+.datenav .nb{height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:22px;line-height:1;padding:0}
+.datebox{margin:0;white-space:nowrap;position:relative;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:16px;color:var(--ink);overflow:hidden}
+.datebox svg{width:18px;height:18px;flex:none;color:var(--mut)}
+.datebox .tg{font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;background:#d9f2e2;color:#0c5a2a}
+.datebox input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;border:0;padding:0;cursor:pointer}
+.todayln{display:flex;justify-content:center;margin:4px 0 -6px}
+.todayln button{border:0;background:none;color:var(--blue);font-weight:700;font-size:14px;min-height:32px;padding:0 8px}
+@media (prefers-color-scheme:dark){.todayln button{color:#8fb4ff}.datebox .tg{background:#164a2c;color:#bdf0cf}}
+.filters .lab{font-size:12px;margin-bottom:3px}
+.listhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 8px}
+.listhead span{font-size:14px;color:var(--mut)}
+@media (prefers-color-scheme:dark){.daylbl button{color:#8fb4ff}}
+textarea{min-height:80px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.item{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .t{flex:1}
+.item .t b{display:block}
+.item .t small{color:var(--mut)}
+.item.click{cursor:pointer}
+.grp{background:var(--blue2);padding:6px 14px;font-size:13px;font-weight:700}
+.tag{font-size:12px;padding:3px 8px;border-radius:20px;background:var(--blue2);white-space:nowrap}
+.tag.ok{background:#d9f2e2;color:#0c5a2a}.tag.no{background:#fde2e2;color:#8c1d22}.tag.due{background:#ffe8d6;color:#8a3b00}
+.amt{font-weight:700;white-space:nowrap}
+.amt.due{color:var(--acc)}
+.qty{width:76px;flex:none!important;text-align:center;padding:8px 4px}
+.st{border:0;border-radius:10px;min-width:44px;min-height:44px;font-size:18px;background:var(--blue2);color:var(--ink);flex:none!important}
+.st.ok{background:var(--ok);color:#fff}.st.no{background:var(--bad);color:#fff}
+.muted{color:var(--mut);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 12px;text-align:left;color:var(--ink);font-size:15px;font-weight:600;min-height:84px}
+.tile small{display:block;font-weight:400;color:var(--mut);margin-top:4px}
+.fab{position:fixed;right:18px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:6;width:58px;height:58px;border-radius:18px;border:0;background:var(--acc);color:#fff;font-size:30px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(5,12,30,.55);display:none;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.sheet .in{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 6px;font-size:19px}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#13213a;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;display:none;max-width:90vw}
+.inv{background:#fff;color:#111;border-radius:12px;padding:16px;border:1px solid #ddd}
+.inv table{width:100%;border-collapse:collapse;font-size:14px}
+.inv th,.inv td{border-bottom:1px solid #e3e3e3;padding:6px 4px;text-align:right}
+.inv th:first-child,.inv td:first-child{text-align:left}
+.inv .tot td{font-weight:700}
+.inv .grand td{font-weight:800;font-size:16px;border-top:2px solid #111;border-bottom:0}
+.inv h4{margin:0;font-size:20px;color:#0b3d91}
+.inv .pay{margin-top:14px;background:#f1f5fd;border-left:4px solid #0b3d91;border-radius:8px;padding:10px 12px;font-size:14px}
+.inv .warn{color:#b3261e;font-weight:700}
+.seg{display:flex;background:var(--blue2);border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1 1 auto;border:0;background:none;color:var(--ink);border-radius:10px;min-height:42px;font-size:15px;padding:0 10px}
+.seg button.on{background:var(--card);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.scroll{overflow-x:auto}
+.pb{break-after:page;page-break-after:always;padding:8px 0}
+.inv td small{color:#555}
+.hide{display:none!important}
+@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;left:0;top:0;width:100%}}
+
+/* ===== Look & feel: themes ===== */
+:root{--hd1:#0b3d91;--hd2:#1d5fd1;--sh:0 1px 2px rgba(16,24,40,.05),0 6px 16px rgba(16,24,40,.06);--r:16px}
+:root[data-th=sky]{color-scheme:light;--blue:#1f5ae0;--blue2:#e8f0ff;--acc:#f59e0b;--ok:#15803d;--bg:#f2f6fc;--card:#fff;--ink:#14213d;--mut:#5f6f8a;--line:#e3eaf4;--hd1:#1e3fae;--hd2:#0ea5e9}
+:root[data-th=saffron]{color-scheme:light;--blue:#c2410c;--blue2:#fff0e3;--acc:#0f766e;--ok:#15803d;--bg:#fff9f3;--card:#fff;--ink:#2b1a10;--mut:#7a6152;--line:#f1e2d3;--hd1:#9a3412;--hd2:#f59e0b}
+:root[data-th=night]{color-scheme:dark;--blue:#6ea8ff;--blue2:#1b2a46;--acc:#fbbf24;--ok:#22a05a;--bg:#0a111e;--card:#131d31;--ink:#e8eef9;--mut:#9fb0cb;--line:#22314d;--hd1:#0f1a30;--hd2:#1e3a8a}
+:root[data-th=sky] nav button.on,:root[data-th=saffron] nav button.on,:root[data-th=night] nav button.on{color:var(--blue)}
+:root[data-th] .daylbl button,:root[data-th] .todayln button{color:var(--blue)}
+header{background:linear-gradient(120deg,var(--hd1),var(--hd2));border-radius:0 0 22px 22px;box-shadow:0 8px 20px rgba(15,30,70,.18);padding-bottom:14px;margin-bottom:4px}
+header h1{font-size:21px;font-weight:800;letter-spacing:.1px}
+.card,.stat,.list,.tile{border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.stat b{color:var(--blue)}
+.stat.due b{color:var(--acc)}
+.btn{border-radius:14px;box-shadow:0 3px 10px rgba(16,24,40,.14);transition:transform .08s}
+.btn:active{transform:scale(.98)}
+.btn.alt{box-shadow:none;background:var(--blue2);color:var(--blue);font-weight:700}
+input,select,textarea{border-radius:12px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.seg{background:var(--blue2);border-radius:14px;padding:4px}
+.seg button{font-weight:600;color:var(--mut)}
+.seg button.on{background:var(--blue);color:#fff;box-shadow:0 3px 8px rgba(16,24,40,.18)}
+:root[data-th=night] .seg button.on,:root[data-th=night] .btn:not(.alt):not(.wa):not(.red){color:#0a111e}
+nav{border-top:0;box-shadow:0 -6px 18px rgba(16,24,40,.08);background:var(--card)}
+nav button svg{padding:3px 14px;border-radius:14px;box-sizing:content-box;transition:background .15s}
+nav button.on svg{background:var(--blue2)}
+.fab{border-radius:20px;box-shadow:0 8px 18px rgba(0,0,0,.25)}
+.grp{background:var(--blue2);color:var(--blue)}
+.item .t b{font-weight:700}
+.st{border-radius:12px}
+.tile{font-size:15px;position:relative;padding-top:18px}
+.tile small{margin-top:6px}
+.sheet .in{border-radius:22px 22px 0 0}
+.datebox,.datenav .nb{border-radius:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <button id="back" class="hide" aria-label="Back">‹ Back</button>
+  <div class="ttl"><h1 id="title">Sri Raghavendra</h1><span id="sub">Milk and newspaper delivery</span></div>
+  <span id="sync"></span>
+</header>
+<main id="main"><p class="muted">Loading…</p></main>
+<button class="fab hide" id="fab" aria-label="Add">+</button>
+<nav id="nav">
+  <button data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-v="deliver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>Delivery</button>
+  <button data-v="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 20c0-3-2-5-4-5"/></svg>Customers</button>
+  <button data-v="bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4"/></svg>Bills</button>
+  <button data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
+</nav>
+<div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
+<div id="toast"></div>
+<div id="printArea" class="hide"></div>
+
+<script src="xlsx.full.min.js" defer></script>
+<script>
+{
+/* ================= GOOGLE SHEETS SYNC – SET YOUR LINK HERE =================
+   Paste your Apps Script web app link (ends in /exec) and the same secret word
+   you put in the script's KEY line. Leave both '' to turn sync off.          */
+const SYNC_URL = 'https://script.google.com/macros/s/AKfycbx58t5OQ57saiLuHkglUC_q2IxvFJTgLfySKeBvOjQxKhWcPkdc2iMbQsFRrWU_OIUTOA/exec';
+const SYNC_KEY = 'abcd';
+/* ========================================================================== */
+const APP_VERSION = '20';
+const syncUrl = () => SYNC_URL || S.settings.url || '';
+const syncKey = () => SYNC_URL ? SYNC_KEY : (S.settings.key || '');
+
+/* ---------- storage: one 'core' record + one record per delivery day ---------- */
+const DBN = 'milkbook';
+let idb = null;
+function idbOpen() {
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open(DBN, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => { idb = r.result; res(); };
+      r.onerror = () => res();
+    } catch (e) { res(); }
+  });
+}
+function idbAll() {
+  return new Promise(res => {
+    if (!idb) { try { res({ legacy: JSON.parse(localStorage.getItem(DBN) || 'null') }); } catch (e) { res({}); } return; }
+    const out = {}, rq = idb.transaction('kv').objectStore('kv').openCursor();
+    rq.onsuccess = () => { const c = rq.result; if (c) { out[c.key] = c.value; c.continue(); } else res(out); };
+    rq.onerror = () => res(out);
+  });
+}
+/* compact delivery format: [id, customerId, productId, boyId, packets, planned, extra, price, status, notes] */
+const STC = { Delivered: 'D', Pending: 'P', Skipped: 'S' }, STN = { D: 'Delivered', P: 'Pending', S: 'Skipped' };
+const encD = d => [d.id, d.customerId, d.productId || '', d.boyId || '', num(d.packets ?? d.qty), d.planned == null || d.planned === '' ? null : num(d.planned), d.extra === true ? 1 : 0, num(d.price ?? d.rate), STC[d.status] || 'P', d.notes || ''];
+function decD(a, date) {
+  const d = { id: a[0], date, customerId: a[1], productId: a[2], boyId: a[3], packets: a[4], extra: a[6] === 1, price: a[7], status: STN[a[8]] || 'Pending', notes: a[9] || '' };
+  if (a[5] != null) d.planned = a[5];
+  d.amount = r2(d.packets * d.price);
+  return d;
+}
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length.toString(36); }
+const VOLATILE = ['lastSync', 'lastError', 'lastRemind'];
+function coreOf() { const c = Object.assign({}, S); delete c.deliveries; delete c.meta; return c; }
+function coreSig(c) { const s = Object.assign({}, c.settings); VOLATILE.forEach(k => delete s[k]); return hashStr(JSON.stringify(Object.assign({}, c, { settings: s }))); }
+const touched = new Set();               // delivery days changed since the last write to the phone
+const touch = (...ds) => ds.forEach(d => d && touched.add(d));
+let savedSig = {};                       // day -> signature stored on the phone
+function persist() {                     // fast: core + the days that changed
+  if (!idb) { try { localStorage.setItem(DBN, JSON.stringify(S)); } catch (e) {} touched.clear(); return; }
+  const st = idb.transaction('kv', 'readwrite').objectStore('kv');
+  st.put(Object.assign(coreOf(), { meta: S.meta }), 'core');
+  for (const date of touched) {
+    const rows = dayRows(date).map(encD);
+    if (rows.length) { const s = hashStr(JSON.stringify(rows)); st.put({ s, r: rows }, 'd:' + date); savedSig[date] = s; }
+    else { st.delete('d:' + date); delete savedSig[date]; }
+  }
+  touched.clear();
+}
+function persistAll() {                  // safety net: compare every day and write what differs
+  if (!idb) return persist();
+  const by = IX().byDate, st = idb.transaction('kv', 'readwrite').objectStore('kv');
+  st.put(Object.assign(coreOf(), { meta: S.meta }), 'core');
+  for (const date in by) { const rows = by[date].map(encD), s = hashStr(JSON.stringify(rows)); if (savedSig[date] !== s) { st.put({ s, r: rows }, 'd:' + date); savedSig[date] = s; } }
+  for (const date in savedSig) if (!by[date]) { st.delete('d:' + date); delete savedSig[date]; }
+  st.delete('state');
+  touched.clear();
+}
+
+/* Default milk list – prices are per packet and can be changed in More → Milk types & prices */
+const PRODUCTS = [
+  ['Heritage', 'Toned Milk', 26], ['Heritage', 'Full Cream Milk', 40], ['Heritage', 'Double Toned Milk', 32], ['Heritage', 'Standardised Milk', 34],
+  ['Heritage', 'Sampurna Cow Milk', 33], ['Heritage', 'Nourish+ High Protein', 32], ['Jersey', 'Toned Milk', 31], ['Jersey', 'Full Cream Milk', 41],
+  ['Vijaya', 'Double Toned Milk', 28], ['Vijaya', 'Toned / Economy Milk', 30], ['Vijaya', 'Standardised Milk', 35], ['Vijaya', 'Whole / Full Cream Milk', 40],
+  ['Amul', 'Gold Full Cream', 37], ['Amul', 'Taaza Toned', 30], ['Amul', 'Shakti', 34], ['Amul', 'Slim N Trim', 28], ['Amul', 'Cow Milk', 33],
+  ['Amul', 'Buffalo Milk', 43], ['Amul', 'Diamond', 38], ['Amul', 'Gold Special', 38], ['Amul', 'Deshi A2 Cow Milk', 37]
+].map((p, i) => ({ id: 'p' + (i + 1), cat: 'Milk', brand: p[0], type: p[1], price: p[2], size: 500, active: true }));
+/* Newspapers – brand holds the language; price per copy (0 = not set yet), optional Sunday price */
+const PAPERS = [
+  ['Telugu', ['Eenadu', 'Sakshi', 'Andhra Jyothi', 'Andhra Prabha', 'Namaste Telangana', 'Vaartha', 'Nava Telangana', 'Mana Telangana', 'Andhra Bhoomi', 'Suryaa', 'Janam Sakshi', 'Prajasakti']],
+  ['English', ['The Times of India', 'The Hindu', 'Deccan Chronicle', 'The New Indian Express', 'Telangana Today', 'The Hans India', 'The Economic Times', 'Business Standard', 'Business Line', 'Financial Express', 'Mint']],
+  ['Urdu', ['Siasat', 'Munsif', 'Etemaad', 'Rahnuma-e-Deccan', 'Daily Urdu Milap']],
+  ['Hindi', ['Hindi Milap', 'Swatantra Vaartha']]
+].flatMap(([lang, names]) => names.map(n => ({ cat: 'Newspaper', brand: lang, type: n, price: 2, sun: '', cost: '', size: 0, active: true })))
+ .map((p, i) => Object.assign({ id: 'n' + (i + 1) }, p));
+const ALLPRODUCTS = [...PRODUCTS, ...PAPERS];
+
+const blank = () => ({
+  settings: { business: 'Sri Raghavendra', tagline: 'Milk and newspaper delivery', phone: '', address: '', cur: '₹', cc: '91',
+    payApps: 'GPay / PhonePe', payName: 'Rakesh', payPhone: '9000193888', dueDay: 5, upi: '',
+    routes: ['Apilla (Flats)', 'Villa Greens (Villas)', 'Villascapes'],
+    theme: 'sky', remind: '06:00', notify: false, url: '', key: '', auto: true, lastSync: '', lastError: '', lastRemind: '' },
+  products: ALLPRODUCTS.map(p => Object.assign({}, p)),
+  boys: [], customers: [], distribution: [], deliveries: [], payments: [], invoices: [], purchases: [],
+  meta: { synced: {}, core: '' }
+});
+let S = blank();
+let saveT = null, syncT = null, dirty = false, ver = 0;
+function save() {
+  dirty = true; ver++;
+  clearTimeout(saveT); saveT = setTimeout(persist, 300);
+  if (syncUrl()) { clearTimeout(syncT); syncT = setTimeout(() => pushSync(true), 60000); }
+  syncLabel();
+}
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => ymd(new Date());
+const thisMonth = () => today().slice(0, 7);
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const r2 = n => Math.round(n * 100) / 100;
+const money = n => S.settings.cur + r2(n).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const L = n => r2(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' L';
+const pk = n => r2(n) + (r2(n) === 1 ? ' packet' : ' packets');
+const fmtDate = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; };
+const monthName = m => { const [y, mm] = m.split('-'); return new Date(+y, +mm - 1, 1).toLocaleString('en-GB', { month: 'long', year: 'numeric' }); };
+const ordinal = n => { n = +n; const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+let ixCache = null, ixVer = -1;
+function IX() {
+  if (ixVer === ver && ixCache) return ixCache;
+  const byDate = {}, inv = {}, c = {}, p = {}, b = {};
+  for (const d of S.deliveries) (byDate[d.date] || (byDate[d.date] = [])).push(d);
+  for (const i of S.invoices) inv[i.customerId + '|' + i.month] = i;
+  for (const x of S.customers) c[x.id] = x;
+  for (const x of S.products) p[x.id] = x;
+  for (const x of S.boys) b[x.id] = x;
+  ixCache = { byDate, inv, c, p, b }; ixVer = ver; return ixCache;
+}
+const dayRows = date => IX().byDate[date] || [];
+const invOf = (cid, m) => IX().inv[cid + '|' + m];
+const boy = id => IX().b[id] || S.boys.find(b => b.id === id);
+const cust = id => IX().c[id] || S.customers.find(c => c.id === id);
+const prod = id => IX().p[id] || S.products.find(p => p.id === id);
+const boyName = id => (boy(id) || {}).name || '';
+const custName = id => (cust(id) || {}).name || '(deleted)';
+const isPaper = pid => (prod(pid) || {}).cat === 'Newspaper';
+const prodName = id => { const p = prod(id); return !p ? '(old entry)' : p.cat === 'Newspaper' ? p.type : p.brand + ' ' + p.type; };
+const priceFor = (p, date) => p.cat === 'Newspaper' && num(p.sun) > 0 && new Date(date + 'T00:00').getDay() === 0 ? num(p.sun) : num(p.price);
+const unitOf = (pid, n) => isPaper(pid) ? (r2(n) === 1 ? 'copy' : 'copies') : (r2(n) === 1 ? 'packet' : 'packets');
+const cp = n => r2(n) + (r2(n) === 1 ? ' newspaper' : ' newspapers');
+const extraOf = d => d.planned != null && d.planned !== '' ? Math.max(0, num(d.packets) - num(d.planned)) : (d.extra === true ? num(d.packets) : 0);
+const dLitres = d => d.litres != null && d.litres !== '' ? num(d.litres) : num(d.qty);
+const litresOf = (pid, packets) => isPaper(pid) ? 0 : r2(num(packets) * num((prod(pid) || {}).size || 500) / 1000);
+function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 3200); }
+function phoneIntl(p) {
+  let d = String(p || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('00')) d = d.slice(2);
+  else if (d.length <= 10) d = (S.settings.cc || '') + d.replace(/^0/, '');
+  return d;
+}
+const waLink = (p, text) => 'https://wa.me/' + phoneIntl(p) + '?text=' + encodeURIComponent(text);
+const smsLink = (p, text) => 'sms:' + String(p || '').replace(/[^\d+]/g, '') + '?body=' + encodeURIComponent(text);
+function prodOptions(sel, only) {
+  const groups = [...new Set(S.products.filter(p => !only || p.cat === only).map(p => p.cat + '|' + p.brand))];
+  return `<option value="">— choose ${only === 'Newspaper' ? 'newspaper' : only === 'Milk' ? 'milk' : 'milk or newspaper'} —</option>` + groups.map(g => { const [cat, b] = g.split('|');
+    return `<optgroup label="${esc(cat === 'Newspaper' ? 'Newspapers – ' + b : b + ' milk')}">${S.products.filter(p => p.cat === cat && p.brand === b && (p.active !== false || p.id === sel))
+    .map(p => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(prodName(p.id))} – ${num(p.price) ? money(num(p.price)) : 'price not set'}${num(p.sun) ? ' (Sun ' + money(num(p.sun)) + ')' : ''}</option>`).join('')}</optgroup>`; }).join('');
+}
+const routeOptions = v => [...S.settings.routes, ...(v && !S.settings.routes.includes(v) ? [v] : [])].map(r => `<option ${r === v ? 'selected' : ''}>${esc(r)}</option>`).join('');
+function routeFilter(id) {
+  return `<select id="${id}" aria-label="Route"><option value="">All routes</option>${S.settings.routes.map(r => `<option value="${esc(r)}" ${r === UI.route ? 'selected' : ''}>${esc(r.replace(/\s*\(.*\)\s*$/, '') || r)}</option>`).join('')}</select>`;
+}
+const inRoute = cid => !UI.route || (cust(cid) || {}).area === UI.route;
+const purchaseAmt = x => r2(Math.max(0, num(x.qty) - num(x.returned)) * num(x.cost));
+const lastSupplier = cat => { const l = [...S.purchases].filter(x => !cat || isPaper(x.productId) === (cat === 'Newspaper')).sort((a, b) => b.date.localeCompare(a.date))[0]; return l ? l.supplier || '' : ''; };
+const planText = c => (c.items || []).map(it => `${prodName(it.productId)} × ${r2(num(it.packets))}`).join(', ');
+
+/* ---------- money calculations (cached per change) ---------- */
+const delivered = d => d.status === 'Delivered';
+let aggCache = null, aggVer = -1;
+function A() {
+  if (aggVer === ver && aggCache) return aggCache;
+  const d = {}, p = {};
+  for (const x of S.deliveries) {
+    if (!delivered(x)) continue;
+    const m = x.date.slice(0, 7), c = d[x.customerId] || (d[x.customerId] = {}), a = c[m] || (c[m] = { packets: 0, extra: 0, litres: 0, amount: 0, copies: 0, pextra: 0, paper: 0, by: {} });
+    const pid = x.productId || '_old', paper = isPaper(pid), b = a.by[pid] || (a.by[pid] = { packets: 0, extra: 0, litres: 0, amount: 0, paper });
+    const pq = num(x.packets ?? x.qty), ex = extraOf(x);
+    if (paper) { a.copies += pq; a.pextra += ex; a.paper += num(x.amount); }
+    else { a.packets += pq; a.extra += ex; a.litres += dLitres(x); a.amount += num(x.amount); }
+    b.packets += pq; b.extra += ex; b.litres += paper ? 0 : dLitres(x); b.amount += num(x.amount);
+  }
+  for (const x of S.payments) { const m = x.date.slice(0, 7), c = p[x.customerId] || (p[x.customerId] = {}); c[m] = (c[m] || 0) + num(x.amount); }
+  aggCache = { d, p }; aggVer = ver; return aggCache;
+}
+const ZERO = { packets: 0, extra: 0, litres: 0, amount: 0, copies: 0, pextra: 0, paper: 0, by: {} };
+const monthMilk = (cid, m) => ((A().d[cid] || {})[m]) || ZERO;
+const monthPaid = (cid, m) => ((A().p[cid] || {})[m]) || 0;
+const monthsOf = cid => [...new Set([...Object.keys(A().d[cid] || {}), ...Object.keys(A().p[cid] || {})])].sort();
+function serviceCalc(c, milk) {
+  if (!c || !(milk.packets || milk.litres || milk.copies)) return 0;
+  const a = num(c.svcAmt);
+  if (c.svcType === 'Per month') return a;
+  if (c.svcType === 'Per packet') return r2(a * milk.packets);
+  if (c.svcType === 'Per litre') return r2(a * milk.litres);
+  return 0;
+}
+function serviceFor(cid, m) {
+  const inv = invOf(cid, m);
+  if (inv && inv.svcManual) return num(inv.service);
+  return serviceCalc(cust(cid), monthMilk(cid, m));
+}
+const monthCharge = (cid, m) => monthMilk(cid, m).amount + monthMilk(cid, m).paper + serviceFor(cid, m);
+function balance(cid) { return r2(monthsOf(cid).reduce((a, m) => a + monthCharge(cid, m) - monthPaid(cid, m), 0)); }
+function monthBill(cid, m) {
+  const prev = r2(monthsOf(cid).filter(k => k < m).reduce((a, k) => a + monthCharge(cid, k) - monthPaid(cid, k), 0));
+  const milk = monthMilk(cid, m), service = serviceFor(cid, m), paid = monthPaid(cid, m);
+  return { packets: milk.packets, extra: milk.extra, litres: milk.litres, milk: r2(milk.amount), copies: milk.copies, pextra: milk.pextra, paper: r2(milk.paper), by: milk.by, service, prev, paid: r2(paid), due: r2(prev + milk.amount + milk.paper + service - paid) };
+}
+
+/* ---------- table definitions for generic add/edit ---------- */
+const SVC = ['None', 'Per month', 'Per packet', 'Per litre'];
+const T = {
+  customers: { one: 'Customer', fields: [
+    ['name', 'Customer name', 'text', 1], ['phone', 'Phone (WhatsApp)', 'tel'], ['address', 'Address / flat no.', 'text'], ['area', 'Route', 'route'],
+    ['boyId', 'Delivery boy', 'boy'], ['items', 'Milk – type and packets per day', 'items', 0, 'Milk'], ['items', 'Newspapers – name and copies per day', 'items', 0, 'Newspaper'],
+    ['svcType', 'Service charge type', SVC], ['svcAmt', 'Service charge amount (₹)', 'num'],
+    ['startDate', 'Start date', 'date'], ['active', 'Active (deliver daily)', 'bool'], ['notes', 'Notes', 'area']] },
+  boys: { one: 'Delivery boy', fields: [
+    ['name', 'Name', 'text', 1], ['phone', 'Phone (WhatsApp)', 'tel'], ['area', 'Area / route covered', 'text'], ['vehicle', 'Vehicle', 'text'],
+    ['joinDate', 'Joining date', 'date'], ['salary', 'Monthly salary / commission', 'num'], ['active', 'Active', 'bool'], ['notes', 'Notes', 'area']] },
+  products: { one: 'Product', fields: [
+    ['cat', 'Category', ['Milk', 'Newspaper']], ['brand', 'Brand (milk) or language (newspaper)', 'text', 1], ['type', 'Milk type or newspaper name', 'text', 1],
+    ['price', 'Price per packet / copy (₹)', 'num', 1], ['sun', 'Sunday price – newspapers only (leave blank if same)', 'num'], ['size', 'Packet size in ml – milk only', 'num'],
+    ['active', 'Available', 'bool'], ['from', 'If price changed, apply new price to deliveries from', 'date']] },
+  distribution: { one: 'Distribution entry', fields: [
+    ['date', 'Date', 'date', 1], ['boyId', 'Delivery boy', 'boy'], ['packetsOut', 'Packets given to boy', 'num'], ['litresOut', 'Litres given', 'num'], ['papersOut', 'Newspapers given', 'num'],
+    ['packetsBack', 'Packets returned', 'num'], ['notes', 'Notes', 'area']] },
+  deliveries: { one: 'Delivery', fields: [
+    ['date', 'Date', 'date', 1], ['customerId', 'Customer', 'cust', 1], ['productId', 'Milk or newspaper', 'prod', 1], ['packets', 'Quantity (packets / copies)', 'num', 1],
+    ['price', 'Price each', 'num'], ['extra', 'Extra (not part of regular order)', 'bool'], ['boyId', 'Delivery boy', 'boy'], ['status', 'Status', ['Delivered', 'Pending', 'Skipped']], ['notes', 'Notes', 'area']] },
+  purchases: { one: 'Purchase', fields: [
+    ['date', 'Date', 'date', 1], ['productId', 'Milk / newspaper', 'pprod', 1], ['qty', 'Packets / copies bought', 'num', 1], ['cost', 'Cost each (₹)', 'num'],
+    ['returned', 'Returned unsold (credited)', 'num'], ['supplier', 'Supplier / agent', 'text'], ['notes', 'Notes', 'area']] },
+  payments: { one: 'Payment', fields: [
+    ['date', 'Date', 'date', 1], ['customerId', 'Customer', 'cust', 1], ['amount', 'Amount received', 'num', 1],
+    ['mode', 'Mode', ['GPay', 'PhonePe', 'UPI (other)', 'Cash', 'Bank transfer', 'Other']], ['notes', 'Notes', 'area']] }
+};
+function defaults(t) {
+  const d = { id: uid() };
+  if (t === 'customers') Object.assign(d, { items: [], svcType: 'None', svcAmt: '', active: true, startDate: today() });
+  if (t === 'boys') Object.assign(d, { active: true, joinDate: today() });
+  if (t === 'products') Object.assign(d, { cat: 'Milk', size: 500, active: true, from: today() });
+  if (t === 'distribution') Object.assign(d, { date: today() });
+  if (t === 'deliveries') Object.assign(d, { date: today(), status: 'Delivered', packets: 1, extra: true });
+  if (t === 'payments') Object.assign(d, { date: today(), mode: 'GPay' });
+  if (t === 'purchases') Object.assign(d, { date: UI.pdate || today(), supplier: lastSupplier(UI.pcat) });
+  return d;
+}
+
+/* ---------- sheet (modal) ---------- */
+function openSheet(html) { $('#sheetIn').innerHTML = html; $('#sheet').classList.add('open'); $('#sheetIn').scrollTop = 0; }
+function closeSheet() { $('#sheet').classList.remove('open'); }
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+
+const itemRow = (it, cat) => `<div class="row irow" style="margin-top:6px;flex-wrap:nowrap"><select class="ip" aria-label="${cat === 'Newspaper' ? 'Newspaper' : 'Milk type'}">${prodOptions(it.productId, cat)}</select>
+  <input class="ik qty" type="text" autocomplete="off" inputmode="numeric" value="${esc(it.packets)}" aria-label="${cat === 'Newspaper' ? 'Copies' : 'Packets'} per day"><button type="button" class="st irm" aria-label="Remove">✕</button></div>`;
+function field(f, v) {
+  const [k, label, type, req, cat] = f;
+  const id = 'f_' + k;
+  let inp;
+  if (Array.isArray(type)) inp = `<select id="${id}">${type.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  else if (type === 'boy') inp = `<select id="${id}"><option value="">— none —</option>${S.boys.map(b => `<option value="${esc(b.id)}" ${b.id === v ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>`;
+  else if (type === 'cust') inp = `<select id="${id}"><option value="">— choose —</option>${[...S.customers].sort((a, b) => a.name.localeCompare(b.name)).map(c => `<option value="${esc(c.id)}" ${c.id === v ? 'selected' : ''}>${esc(c.name)}${c.area ? ' · ' + esc(c.area) : ''}</option>`).join('')}</select>`;
+  else if (type === 'route') inp = `<select id="${id}"><option value="">— choose route —</option>${routeOptions(v)}<option value="__new">+ Add new route…</option></select>`;
+  else if (type === 'prod') inp = `<select id="${id}">${prodOptions(v)}</select>`;
+  else if (type === 'pprod') inp = `<select id="${id}">${prodOptions(v, isPaper(v) || (!v && UI.pcat === 'Newspaper') ? 'Newspaper' : 'Milk')}</select>`;
+  else if (type === 'items') { const mine = (v || []).filter(it => isPaper(it.productId) === (cat === 'Newspaper'));
+    inp = `<div class="items" id="f_items_${cat}" data-cat="${cat}">${(mine.length ? mine : cat === 'Milk' ? [{ productId: '', packets: 1 }] : []).map(it => itemRow(it, cat)).join('')}</div>
+      <button type="button" class="btn alt sm addItem" data-cat="${cat}" style="margin-top:8px">+ Add ${cat === 'Newspaper' ? 'newspaper' : 'milk type'}</button>`; }
+  else if (type === 'bool') inp = `<select id="${id}"><option value="1" ${v !== false ? 'selected' : ''}>Yes</option><option value="0" ${v === false ? 'selected' : ''}>No</option></select>`;
+  else if (type === 'area') inp = `<textarea id="${id}">${esc(v)}</textarea>`;
+  else inp = `<input id="${id}" type="${type === 'num' ? 'text' : type}" ${type === 'num' ? 'inputmode="decimal" autocomplete="off"' : ''} value="${esc(v)}">`;
+  if (type === 'items') return `<h2 style="margin:18px 0 0">${esc(label)}</h2>${inp}`;
+  return `<label for="${id}">${esc(label)}${req ? ' *' : ''}</label>${inp}`;
+}
+function editForm(t, id, preset) {
+  const def = T[t];
+  const old = id ? S[t].find(r => r.id === id) : null;
+  if (id && !old) return;
+  const rec = old ? Object.assign({}, old, t === 'products' ? { from: today() } : {}) : Object.assign(defaults(t), preset || {});
+  openSheet(`<h3>${id ? 'Edit' : 'New'} ${esc(def.one.toLowerCase())}</h3>
+    <form id="frm">${def.fields.filter(f => !(t === 'products' && f[0] === 'from' && !id)).map(f => field(f, rec[f[0]])).join('')}
+    ${t === 'customers' ? '<p class="muted" style="margin:6px 0 0">Service charge: Per month = fixed amount each month; Per packet / Per litre = amount × packets or litres delivered.</p>' : ''}
+    <div class="row" style="margin-top:16px"><button class="btn" type="submit">${syncUrl() ? 'Save & sync' : 'Save'}</button>
+    <button class="btn alt" type="button" id="cancel">Cancel</button>
+    ${id ? '<button class="btn red" type="button" id="del">Delete</button>' : ''}</div></form>`);
+  if (t === 'deliveries') {
+    $('#f_customerId').addEventListener('change', e => { const c = cust(e.target.value); if (c) { $('#f_boyId').value = c.boyId || ''; if (c.items && c.items[0] && !$('#f_productId').value) { $('#f_productId').value = c.items[0].productId; $('#f_price').value = priceFor(prod(c.items[0].productId) || {}, $('#f_date').value || today()); } } });
+    $('#f_productId').addEventListener('change', e => { const p = prod(e.target.value); if (p) $('#f_price').value = priceFor(p, $('#f_date').value || today()); });
+    if (!id && !$('#f_price').value && $('#f_productId').value) $('#f_price').value = priceFor(prod($('#f_productId').value) || {}, $('#f_date').value || today());
+  }
+  if (t === 'purchases') $('#f_productId').addEventListener('change', e => { const pp = prod(e.target.value); if (pp && $('#f_cost').value === '' && pp.cost !== '' && pp.cost != null) $('#f_cost').value = pp.cost; });
+  if (t === 'customers') {
+    $('#f_area').addEventListener('change', e => {
+      if (e.target.value !== '__new') return;
+      const n = (prompt('Name of the new route') || '').trim();
+      if (n && !S.settings.routes.includes(n)) { S.settings.routes.push(n); save(); }
+      e.target.innerHTML = '<option value="">— choose route —</option>' + routeOptions(n) + '<option value="__new">+ Add new route…</option>';
+      e.target.value = n || '';
+    });
+    document.querySelectorAll('.addItem').forEach(b => b.onclick = () => $('#f_items_' + b.dataset.cat).insertAdjacentHTML('beforeend', itemRow({ productId: '', packets: 1 }, b.dataset.cat)));
+    document.querySelectorAll('.items').forEach(box => box.addEventListener('click', e => { if (e.target.classList.contains('irm')) e.target.closest('.irow').remove(); }));
+  }
+  $('#cancel').onclick = closeSheet;
+  if (id) $('#del').onclick = () => {
+    if (t === 'products' && S.deliveries.some(d => d.productId === id)) { toast('This milk type has deliveries – set Available to No instead'); return; }
+    if (confirm('Delete this ' + def.one.toLowerCase() + '?')) { if (t === 'deliveries') { touch(old.date); if (old.planned != null) (S.removed = S.removed || []).push(old.date + '|' + old.customerId + '|' + old.productId); } S[t] = S[t].filter(r => r.id !== id); ver++; closeSheet(); render(); saveSync('Deleted'); }
+  };
+  $('#frm').onsubmit = e => {
+    e.preventDefault();
+    const out = Object.assign({}, rec);
+    for (const [k, label, type, req] of def.fields) {
+      if (type === 'items') {
+        if (out._done) continue; out._done = 1;
+        out.items = [...document.querySelectorAll('.irow')].map(r => ({ productId: r.querySelector('.ip').value, packets: num(r.querySelector('.ik').value) })).filter(x => x.productId && x.packets > 0);
+        continue;
+      }
+      const el = $('#f_' + k); if (!el) continue;
+      let v = el.value;
+      if (type === 'num') v = v === '' ? '' : num(v);
+      if (type === 'bool') v = v === '1';
+      if (typeof v === 'string') v = v.trim();
+      if (req && (v === '' || v == null)) { toast(label + ' is required'); return; }
+      out[k] = v;
+    }
+    delete out._done;
+    if (t === 'purchases') { out.amount = purchaseAmt(out); const pp = prod(out.productId); if (pp && out.cost !== '') pp.cost = out.cost; }
+    if (t === 'deliveries') { touch(out.date, old && old.date); out.litres = litresOf(out.productId, out.packets); out.amount = r2(num(out.packets) * num(out.price)); delete out.qty; delete out.shift; }
+    let changed = 0;
+    if (t === 'products') {
+      const from = out.from; delete out.from;
+      if (old && (num(old.price) !== num(out.price) || num(old.sun) !== num(out.sun)) && from) {
+        for (const d of S.deliveries) if (d.productId === out.id && d.date >= from) { touch(d.date); d.price = priceFor(out, d.date); d.amount = r2(num(d.packets) * d.price); changed++; }
+      }
+      if (out.cat === 'Newspaper') out.size = 0;
+      if (old && num(old.size) !== num(out.size)) for (const d of S.deliveries) if (d.productId === out.id && touch(d.date) === undefined) d.litres = r2(num(d.packets) * num(out.size) / 1000);
+    }
+    out.updated = new Date().toISOString();
+    const i = S[t].findIndex(r => r.id === out.id);
+    if (i >= 0) S[t][i] = out; else S[t].push(out);
+    ver++;
+    closeSheet(); render(); saveSync(changed ? 'Saved – new price applied to ' + changed + ' deliveries' : 'Saved');
+  };
+}
+
+/* ---------- navigation ---------- */
+let view = 'home', stack = [];
+const UI = { pcat: 'Milk', mtab: 'milk', dcat: 'Milk', ptab: 'day', pdate: today(), pmonth: thisMonth(), date: today(), boy: '', route: '', month: thisMonth(), q: {}, from: today() };
+function go(v, push) { if (push) stack.push(view); else stack = []; view = v; window.scrollTo(0, 0); render(); }
+$('#back').onclick = () => { view = stack.pop() || 'home'; render(); };
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
+
+const TITLES = { manage: 'Manage lists', purchases: 'Purchases', routes: 'Routes', home: null, deliver: 'Delivery', customers: 'Customers', bills: 'Bills & invoices', more: 'More', products: 'Milk, newspapers & prices',
+  boys: 'Delivery boys', distribution: 'Milk distribution', payments: 'Payments', log: 'Delivery log', invoices: 'Saved invoices', data: 'Excel & backup', settings: 'Settings' };
+const FAB = { customers: 'customers', boys: 'boys', distribution: 'distribution', payments: 'payments', log: 'deliveries', products: 'products', purchases: 'purchases' };
+const fabFor = () => view === 'manage' ? ({ milk: ['products', { cat: 'Milk' }], papers: ['products', { cat: 'Newspaper', brand: 'Telugu', size: 0, price: 2 }], boys: ['boys'] })[UI.mtab] : FAB[view] ? [FAB[view]] : null;
+
+function render() {
+  $('#title').textContent = TITLES[view] || S.settings.business || 'Sri Raghavendra';
+  $('#sub').textContent = TITLES[view] ? (S.settings.business || '') : (S.settings.tagline || '');
+  document.title = S.settings.business || 'Sri Raghavendra';
+  applyTheme();
+  $('#back').classList.toggle('hide', !stack.length);
+  const root = stack[0] || view;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === root));
+  const fab = $('#fab');
+  const fb = fabFor();
+  fab.classList.toggle('hide', !fb);
+  fab.onclick = () => fb && editForm(fb[0], null, fb[1]);
+  ({ manage, purchases, home, deliver, customers, bills, more, products, routes, boys, distribution, payments, log, invoices, data, settings })[view]();
+  syncLabel();
+}
+const THEMES = { sky: ['Fresh blue', '#1e3fae'], saffron: ['Saffron', '#9a3412'], night: ['Night (dark)', '#0f1a30'], classic: ['Classic navy', '#0b3d91'] };
+function applyTheme() {
+  const t = THEMES[S.settings.theme] ? S.settings.theme : 'sky';
+  if (document.documentElement.dataset.th !== t) document.documentElement.dataset.th = t === 'classic' ? '' : t;
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = THEMES[t][1];
+}
+function syncLabel() {
+  const s = S.settings;
+  $('#sync').textContent = !syncUrl() ? '' : dirty ? '● unsynced' : s.lastSync ? '✓ synced' : '';
+}
+
+/* ---------- HOME ---------- */
+function home() {
+  const t = today(), m = thisMonth();
+  genRound(t);
+  const td = dayRows(t);
+  const done = td.filter(delivered), pend = td.filter(d => d.status === 'Pending');
+  const monthMilkAmt = S.deliveries.filter(d => d.date.startsWith(m) && delivered(d) && !isPaper(d.productId)).reduce((a, d) => a + num(d.amount), 0);
+  const monthPaperAmt = S.deliveries.filter(d => d.date.startsWith(m) && delivered(d) && isPaper(d.productId)).reduce((a, d) => a + num(d.amount), 0);
+  const monthSvc = S.customers.reduce((a, c) => a + serviceFor(c.id, m), 0);
+  const monthPaidAmt = S.payments.filter(p => p.date.startsWith(m)).reduce((a, p) => a + num(p.amount), 0);
+  const dues = S.customers.reduce((a, c) => a + Math.max(0, balance(c.id)), 0);
+  const active = S.customers.filter(c => c.active !== false);
+  const plan = pp => active.reduce((a, c) => a + (c.items || []).filter(it => isPaper(it.productId) === pp).reduce((x, it) => x + num(it.packets), 0), 0);
+  const planned = plan(false), papersPlanned = plan(true);
+  const milkDone = done.filter(d => !isPaper(d.productId)).reduce((a, d) => a + num(d.packets), 0), papersDone = done.filter(d => isPaper(d.productId)).reduce((a, d) => a + num(d.packets), 0);
+  $('#main').innerHTML = `
+    <p class="muted" style="margin:0 0 10px">${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+    <div class="stats">
+      <div class="stat"><b>${r2(milkDone)} / ${r2(planned)}</b><span>Milk packets today${papersPlanned ? ` · newspapers ${r2(papersDone)} / ${r2(papersPlanned)}` : ''}</span></div>
+      <div class="stat"><b>${pend.length}</b><span>Pending deliveries today</span></div>
+      <div class="stat"><b>${money(monthMilkAmt + monthPaperAmt + monthSvc)}</b><span>Billed this month (incl. service)</span></div>
+      <div class="stat due"><b>${money(dues)}</b><span>Total dues to collect</span></div>
+    </div>
+    <div class="card"><h2>Today's delivery</h2>
+      <p class="muted" style="margin-top:0">${active.length} active customers · ${S.boys.filter(b => b.active !== false).length} delivery boys · ${r2(planned)} milk packets${papersPlanned ? ' · ' + cp(papersPlanned) : ''} planned</p>
+      <button class="btn" style="width:100%" id="hRound">Start today's delivery</button>
+    </div>
+    <div class="card"><h2>Quick actions</h2>
+      <div class="grid2">
+        <button class="btn alt" id="hPay">+ Payment</button><button class="btn alt" id="hCust">+ Customer</button>
+        <button class="btn alt" id="hBill">Month bills</button><button class="btn alt" id="hPrice">Prices & lists</button>
+      </div>
+      <button class="btn alt" style="width:100%;margin-top:8px" id="hXls">Excel export</button>
+      ${syncUrl() ? '<button class="btn" style="width:100%;margin-top:8px" id="hSync">Sync to Google Sheets now</button>' : ''}
+    </div>
+    <div class="card"><h2>This month</h2>
+      <div class="item" style="padding:6px 0"><span class="t">Milk sales</span><span class="amt">${money(monthMilkAmt)}</span></div>
+      <div class="item" style="padding:6px 0"><span class="t">Newspaper sales</span><span class="amt">${money(monthPaperAmt)}</span></div>
+      <div class="item" style="padding:6px 0"><span class="t">Service charges</span><span class="amt">${money(monthSvc)}</span></div>
+      <div class="item" style="padding:6px 0"><span class="t">Collected</span><span class="amt">${money(monthPaidAmt)}</span></div>
+      <div class="item" style="padding:6px 0"><span class="t">Customers with dues</span><span class="amt due">${S.customers.filter(c => balance(c.id) > 0).length}</span></div>
+    </div>
+    ${!S.customers.length ? `<div class="card"><h2>Getting started</h2><p class="muted">1. Check milk and newspaper prices, routes and delivery boys (More → Manage lists).<br>2. Each morning record milk and newspapers bought (More → Purchases).<br>3. Add customers with their milk, newspapers and service charge.<br>4. Each day open Delivery – the list is ready – and tick off.<br>5. Bills are worked out for you at month end.</p></div>` : ''}`;
+  $('#hRound').onclick = () => { UI.date = t; go('deliver'); };
+  $('#hPay').onclick = () => editForm('payments');
+  $('#hCust').onclick = () => editForm('customers');
+  $('#hBill').onclick = () => go('bills');
+  $('#hPrice').onclick = () => { UI.mtab = 'milk'; go('more'); go('manage', true); };
+  $('#hXls').onclick = () => exportExcel(false, thisMonth());
+  if ($('#hSync')) $('#hSync').onclick = () => pushSync(false);
+}
+
+/* ---------- DELIVERY ---------- */
+function genRound(date) {
+  if (date > today()) return 0;
+  let n = 0; const skip = new Set(S.removed || []), have = new Set(dayRows(date).map(d => d.customerId + '|' + d.productId));
+  for (const c of S.customers) {
+    if (c.active === false || (c.startDate && c.startDate > date)) continue;
+    for (const it of c.items || []) {
+      const p = prod(it.productId), q = num(it.packets);
+      if (!p || q <= 0 || have.has(c.id + '|' + p.id) || skip.has(date + '|' + c.id + '|' + p.id)) continue;
+      const pr = priceFor(p, date);
+      S.deliveries.push({ id: uid(), date, customerId: c.id, productId: p.id, boyId: c.boyId || '', packets: q, planned: q, extra: false, price: pr, litres: litresOf(p.id, q), amount: r2(q * pr), status: 'Pending', notes: '' });
+      have.add(c.id + '|' + p.id); n++;
+    }
+  }
+  if (n) { touch(date); save(); }
+  return n;
+}
+function deliver() {
+  genRound(UI.date);
+  const rows = dayRows(UI.date).filter(d => (!UI.boy || d.boyId === UI.boy) && inRoute(d.customerId) && isPaper(d.productId) === (UI.dcat === 'Newspaper'))
+    .sort((a, b) => ((cust(a.customerId) || {}).area || '').localeCompare((cust(b.customerId) || {}).area || '') || custName(a.customerId).localeCompare(custName(b.customerId)));
+  const done = rows.filter(delivered);
+  const byBoy = {};
+  for (const d of done) { const k = d.boyId || '', x = byBoy[k] || (byBoy[k] = { p: 0, l: 0, n: 0 }); if (isPaper(d.productId)) x.n += num(d.packets); else { x.p += num(d.packets); x.l += dLitres(d); } }
+  const dm = done.filter(d => !isPaper(d.productId)), dn = done.filter(d => isPaper(d.productId));
+  const pending = rows.filter(d => d.status === 'Pending').length;
+  const distSaved = S.distribution.some(x => x.date === UI.date && (!UI.boy || (x.boyId || '') === UI.boy));
+  $('#main').innerHTML = `
+    <div class="seg" style="margin-bottom:12px"><button data-dc="Milk" class="${UI.dcat === 'Milk' ? 'on' : ''}">Milk</button><button data-dc="Newspaper" class="${UI.dcat === 'Newspaper' ? 'on' : ''}">Newspapers</button></div>
+    <div class="card filters">
+      <div class="datenav">
+        <button class="nb" id="dPrev" aria-label="Previous day">‹</button>
+        <label class="datebox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+          <span>${new Date(UI.date + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}${UI.date.slice(0, 4) !== today().slice(0, 4) ? ' ' + UI.date.slice(0, 4) : ''}</span>${UI.date === today() ? '<span class="tg">Today</span>' : ''}
+          <input type="date" id="dDate" value="${UI.date}" aria-label="Choose date"></label>
+        <button class="nb" id="dNext" aria-label="Next day">›</button>
+      </div>
+      ${UI.date !== today() ? '<div class="todayln"><button id="dToday">↺ Back to today</button></div>' : ''}
+      <div class="f2">
+        <div><span class="lab">Route</span>${routeFilter('dRoute')}</div>
+        <div><span class="lab">Delivery boy</span><select id="dBoy" aria-label="Delivery boy"><option value="">All</option>${S.boys.map(b => `<option value="${esc(b.id)}" ${b.id === UI.boy ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat">${UI.dcat === 'Newspaper' ? `<b>${r2(dn.reduce((a, d) => a + num(d.packets), 0))}</b><span>Newspapers delivered · ${done.length} of ${rows.length} done</span>` : `<b>${r2(dm.reduce((a, d) => a + num(d.packets), 0))}</b><span>Milk packets (${L(dm.reduce((a, d) => a + dLitres(d), 0))}) · ${done.length} of ${rows.length} done</span>`}</div>
+      <div class="stat"><b>${money(done.reduce((a, d) => a + num(d.amount), 0))}</b><span>Value delivered</span></div>
+    </div>
+    ${rows.length ? `<div class="listhead"><span>${rows.length} ${UI.dcat === 'Newspaper' ? 'newspaper' : 'milk'} ${rows.length === 1 ? 'delivery' : 'deliveries'} · ${pending ? pending + ' to check' : 'all checked ✓'}</span><button class="btn alt sm" id="all" ${pending ? '' : 'disabled style="opacity:.5"'}>✓ Mark all</button></div>
+    <div class="list">${rows.map(d => {
+      const c = cust(d.customerId) || {};
+      return `<div class="item">
+        <div class="t click" data-edit="${esc(d.id)}"><b>${esc(c.name || '(deleted)')}</b><small>${isPaper(d.productId) ? '📰 ' : ''}${esc(prodName(d.productId))} · ${money(num(d.price))}${c.area ? ' · ' + esc(c.area) : ''}${extraOf(d) ? ' · <b style="display:inline;color:var(--acc)">+' + r2(extraOf(d)) + ' extra</b>' : ''}</small></div>
+        <span class="amt" style="min-width:58px;text-align:center">${r2(num(d.packets ?? d.qty))} <small style="font-weight:400;color:var(--mut)">${isPaper(d.productId) ? 'copy' : 'pkt'}</small></span>
+        <button class="st ${d.status === 'Delivered' ? 'ok' : ''}" data-s="Delivered" data-id="${esc(d.id)}" aria-label="Delivered">✓</button>
+        <button class="st ${d.status === 'Skipped' ? 'no' : ''}" data-s="Skipped" data-id="${esc(d.id)}" aria-label="Skipped">✕</button>
+      </div>`;
+    }).join('')}</div>
+    <button class="btn" style="width:100%;margin-top:12px;min-height:54px" id="toDist">Save to distribution${pending ? ` (${pending} not checked yet)` : ' ✓'}</button>
+    <p class="muted" style="margin:6px 2px 0">${distSaved ? 'Saved for ' + fmtDate(UI.date) + '. Tap again after more checks to update.' : 'Saves the milk and newspapers each delivery boy delivered (✓) today.'}</p>` : `<div class="card muted">${UI.date > today() ? 'This date is in the future – the list fills in automatically on the day.' : `No ${UI.dcat === 'Newspaper' ? 'newspaper' : 'milk'} customers for this date${UI.route || UI.boy ? ' with these filters' : ''}.`}</div>`}
+    ${rows.length ? `<div class="card" style="margin-top:12px"><h2>Per delivery boy</h2>
+      ${Object.keys(byBoy).map(k => `<div class="item" style="padding:6px 0"><span class="t">${esc(boyName(k) || 'Unassigned')}</span><span class="amt">${UI.dcat === 'Newspaper' ? cp(byBoy[k].n) : pk(byBoy[k].p) + ' · ' + L(byBoy[k].l)}</span></div>`).join('') || '<p class="muted">Nothing delivered yet.</p>'}
+      <div class="grid2" style="margin-top:10px"><button class="btn wa" id="route">Send route list</button><button class="btn alt" id="extra">+ Extra delivery</button></div></div>` : ''}`;
+  $('#dDate').onchange = e => { UI.date = e.target.value || today(); render(); };
+  $('#dBoy').onchange = e => { UI.boy = e.target.value; render(); };
+  $('#dRoute').onchange = e => { UI.route = e.target.value; render(); };
+  document.querySelectorAll('[data-dc]').forEach(b => b.onclick = () => { UI.dcat = b.dataset.dc; render(); });
+  const shift = n => { const d = new Date(UI.date + 'T00:00'); d.setDate(d.getDate() + n); UI.date = ymd(d); render(); };
+  $('#dDate').addEventListener('click', e => { try { e.target.showPicker && e.target.showPicker(); } catch (err) {} });
+  $('#dPrev').onclick = () => shift(-1); $('#dNext').onclick = () => shift(1);
+  if ($('#dToday')) $('#dToday').onclick = () => { UI.date = today(); render(); };
+  if ($('#all')) $('#all').onclick = () => { rows.forEach(d => { if (d.status === 'Pending') d.status = 'Delivered'; }); touch(UI.date); render(); saveSync('All marked delivered'); };
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+    const d = S.deliveries.find(x => x.id === b.dataset.id);
+    d.status = d.status === b.dataset.s ? 'Pending' : b.dataset.s; touch(d.date); save(); render();
+  });
+
+  document.querySelectorAll('[data-edit]').forEach(x => x.onclick = () => editForm('deliveries', x.dataset.edit));
+  if ($('#extra')) $('#extra').onclick = () => editForm('deliveries', null, { date: UI.date, boyId: UI.boy });
+  if ($('#extra')) $('#extra').textContent = UI.dcat === 'Newspaper' ? '+ Extra newspaper' : '+ Extra milk';
+  if ($('#toDist')) $('#toDist').onclick = () => {
+    const all = dayRows(UI.date).filter(delivered);
+    if (!all.length) return toast('Tick ✓ on the delivered items first');
+    const tot = {}; all.forEach(d => { const x = tot[d.boyId || ''] || (tot[d.boyId || ''] = { p: 0, l: 0, n: 0 }); if (isPaper(d.productId)) x.n += num(d.packets); else { x.p += num(d.packets); x.l += dLitres(d); } });
+    let n = 0;
+    for (const k in tot) {
+      if (UI.boy && k !== UI.boy) continue;
+      let e = S.distribution.find(x => x.date === UI.date && (x.boyId || '') === k);
+      if (!e) { e = { id: uid(), date: UI.date, boyId: k, packetsBack: '', notes: '' }; S.distribution.push(e); }
+      e.packetsOut = r2(tot[k].p); e.litresOut = r2(tot[k].l); e.papersOut = r2(tot[k].n); n++;
+    }
+    saveSync(n === 1 ? 'Distribution saved for ' + (boyName(Object.keys(tot).find(k => !UI.boy || k === UI.boy)) || 'unassigned') : 'Distribution saved for ' + n + ' delivery boys');
+  };
+  if ($('#route')) $('#route').onclick = routeMessage;
+}
+function routeMessage() {
+  const ids = UI.boy ? [UI.boy] : S.boys.map(b => b.id);
+  const list = ids.map(id => {
+    const b = boy(id); if (!b) return '';
+    const rs = S.deliveries.filter(d => d.date === UI.date && d.boyId === id && d.status !== 'Skipped');
+    if (!rs.length) return '';
+    const byC = {};
+    rs.forEach(d => (byC[d.customerId] = byC[d.customerId] || []).push(d));
+    const text = `${S.settings.business} – delivery list ${fmtDate(UI.date)}\n` + Object.keys(byC).map((cid, i) => { const c = cust(cid) || {}; return `${i + 1}. ${c.name}${c.address ? ' (' + c.address + ')' : ''}: ` + byC[cid].map(d => `${prodName(d.productId)} × ${r2(num(d.packets))}`).join(', '); }).join('\n') +
+      `\nTotal: ${pk(rs.filter(d => !isPaper(d.productId)).reduce((a, d) => a + num(d.packets), 0))}${rs.some(d => isPaper(d.productId)) ? ', ' + cp(rs.filter(d => isPaper(d.productId)).reduce((a, d) => a + num(d.packets), 0)) : ''}\nReminder: do not collect cash from customers.`;
+    return `<div class="item"><div class="t"><b>${esc(b.name)}</b><small>${Object.keys(byC).length} stops</small></div>${b.phone ? `<a class="btn wa sm" href="${waLink(b.phone, text)}" target="_blank" rel="noopener">WhatsApp</a>` : '<span class="muted">no phone</span>'}</div>`;
+  }).join('');
+  openSheet(`<h3>Send route list</h3><p class="muted">Opens WhatsApp with the list ready; tap send.</p><div class="list">${list || '<div class="item muted">No assigned deliveries.</div>'}</div><button class="btn alt" style="width:100%;margin-top:12px" id="cl">Close</button>`);
+  $('#cl').onclick = closeSheet;
+}
+
+/* ---------- generic list ---------- */
+const out = () => $('#mbody') || $('#main');
+function listView(t, rows, line, emptyMsg, onTap, pre) {
+  const q = (UI.q[t] || '').toLowerCase();
+  const shown = pre || !q ? rows : rows.filter(r => JSON.stringify([r, custName(r.customerId), boyName(r.boyId), prodName(r.productId)]).toLowerCase().includes(q));
+  out().innerHTML = `<input type="search" id="q" placeholder="Search" value="${esc(UI.q[t] || '')}" style="margin-bottom:10px">
+    <p class="muted" style="margin:0 0 8px">${shown.length} records</p>
+    ${shown.length ? `<div class="list">${shown.slice(0, 400).map(r => `<div class="item click" data-id="${esc(r.id)}">${line(r)}</div>`).join('')}</div>` : `<div class="card muted">${emptyMsg}</div>`}
+    ${shown.length > 400 ? '<p class="muted">Showing first 400 – use search to narrow.</p>' : ''}`;
+  const qi = $('#q');
+  qi.oninput = () => { UI.q[t] = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { render(); const n = $('#q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+  document.querySelectorAll('.item[data-id]').forEach(el => el.onclick = () => (onTap || (id => editForm(t, id)))(el.dataset.id));
+}
+
+function customers() {
+  listView('customers', [...S.customers].sort((a, b) => a.name.localeCompare(b.name)), c => {
+    const bal = balance(c.id);
+    return `<div class="t"><b>${esc(c.name)}</b><small>${esc(c.area || '')}${c.boyId ? ' · ' + esc(boyName(c.boyId)) : ''}<br>${esc(planText(c) || 'No milk set')}${c.svcType && c.svcType !== 'None' ? ' · service ' + money(num(c.svcAmt)) + ' ' + esc(c.svcType.toLowerCase()) : ''}</small></div>
+      ${c.active === false ? '<span class="tag no">Paused</span>' : ''}<span class="amt ${bal > 0 ? 'due' : ''}">${money(bal)}</span>`;
+  }, 'No customers yet. Tap + to add one.', customerCard);
+}
+function customerCard(id) {
+  const c = cust(id); if (!c) return;
+  const bal = balance(id);
+  const recent = S.deliveries.filter(d => d.customerId === id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
+  const pays = S.payments.filter(p => p.customerId === id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+  openSheet(`<h3>${esc(c.name)}</h3><p class="muted" style="margin:0">${esc(c.phone || 'No phone')} · ${esc(c.address || '')}</p>
+    <div class="stats" style="margin-top:12px"><div class="stat due"><b>${money(bal)}</b><span>Balance due</span></div>
+    <div class="stat"><b>${r2((c.items || []).reduce((a, it) => a + num(it.packets), 0))}</b><span>Items per day (milk + papers)</span></div></div>
+    <p class="muted" style="margin-top:0">${esc(planText(c) || 'No milk set')}<br>Service charge: ${c.svcType && c.svcType !== 'None' ? money(num(c.svcAmt)) + ' ' + esc(c.svcType.toLowerCase()) : 'none'}</p>
+    <div class="grid2"><button class="btn" id="cBill">This month's bill</button><button class="btn alt" id="cPay">+ Payment</button>
+    <button class="btn alt" id="cEdit">Edit details</button>${c.phone ? `<a class="btn wa" href="${waLink(c.phone, dueText(c, bal))}" target="_blank" rel="noopener">Due reminder</a>` : '<span></span>'}</div>
+    <h2 style="margin-top:16px">Recent deliveries</h2>
+    <div class="list">${recent.map(d => `<div class="item"><div class="t"><b>${fmtDate(d.date)}</b><small>${esc(prodName(d.productId))} × ${r2(num(d.packets ?? d.qty))} · ${money(num(d.amount))}</small></div><span class="tag ${d.status === 'Delivered' ? 'ok' : d.status === 'Skipped' ? 'no' : ''}">${esc(d.status)}</span></div>`).join('') || '<div class="item muted">None yet</div>'}</div>
+    <h2 style="margin-top:16px">Recent payments</h2>
+    <div class="list">${pays.map(p => `<div class="item"><div class="t"><b>${fmtDate(p.date)}</b><small>${esc(p.mode || '')}</small></div><span class="amt">${money(num(p.amount))}</span></div>`).join('') || '<div class="item muted">None yet</div>'}</div>
+    <button class="btn alt" style="width:100%;margin-top:12px" id="cl">Close</button>`);
+  $('#cl').onclick = closeSheet;
+  $('#cEdit').onclick = () => editForm('customers', id);
+  $('#cPay').onclick = () => editForm('payments', null, { customerId: id, amount: bal > 0 ? bal : '' });
+  $('#cBill').onclick = () => invoiceSheet(id, thisMonth());
+}
+const payLines = () => {
+  const s = S.settings;
+  return [s.payName || s.payPhone ? `Pay by ${s.payApps || 'GPay / PhonePe'}: ${s.payName}${s.payPhone ? ' (' + s.payPhone + ')' : ''}` : '',
+    s.upi ? `UPI ID: ${s.upi}` : '',
+    `Please pay on or before the ${ordinal(s.dueDay || 5)} of every month.`,
+    'Please do not give cash to delivery boys.'].filter(Boolean);
+};
+function dueText(c, bal) {
+  return `Dear ${c.name}, this is a reminder from ${S.settings.business}. Your milk bill balance is ${money(bal)}.\n` + payLines().join('\n') + `\nThank you!`;
+}
+
+/* ---------- BILLS ---------- */
+function bills() {
+  const m = UI.month;
+  const q = (UI.q.bills || '').toLowerCase();
+  const rows = S.customers.map(c => ({ c, b: monthBill(c.id, m) }))
+    .filter(x => x.b.milk || x.b.paper || x.b.due || x.b.paid).filter(x => !UI.route || x.c.area === UI.route).filter(x => !q || x.c.name.toLowerCase().includes(q) || (x.c.area || '').toLowerCase().includes(q))
+    .sort((a, b) => a.c.name.localeCompare(b.c.name));
+  const tot = rows.reduce((a, x) => ({ l: a.l + x.b.litres, amt: a.amt + x.b.milk + x.b.paper + x.b.service, due: a.due + Math.max(0, x.b.due) }), { l: 0, amt: 0, due: 0 });
+  $('#main').innerHTML = `<div class="card flt"><div class="grid2"><div><label for="bm">Month</label><input type="month" id="bm" value="${m}"></div>
+      <div><label for="bRoute">Route</label>${routeFilter('bRoute')}</div></div>
+      <label for="q">Search</label><input type="search" id="q" value="${esc(UI.q.bills || '')}">
+      <button class="btn wa" style="width:100%;margin-top:10px" id="sendAll">Send all bills on WhatsApp (${rows.filter(x => x.b.due > 0 && x.c.phone).length})</button>
+      <div class="grid2" style="margin-top:8px"><button class="btn alt" id="genAll">Save all invoices</button><button class="btn alt" id="printAll">Print all bills / PDF</button></div></div>
+    <div class="stats"><div class="stat"><b>${money(tot.amt)}</b><span>Milk, papers & service, ${monthName(m)}</span></div>
+      <div class="stat due"><b>${money(tot.due)}</b><span>Due at month end</span></div></div>
+    ${rows.length ? `<div class="list">${rows.map(x => `<div class="item click" data-c="${esc(x.c.id)}"><div class="t"><b>${esc(x.c.name)}</b><small>${pk(x.b.packets)} · ${L(x.b.litres)} · milk ${money(x.b.milk)}${x.b.copies ? ' · papers ' + money(x.b.paper) : ''}${x.b.service ? ' + service ' + money(x.b.service) : ''} · paid ${money(x.b.paid)}</small></div>
+      ${invOf(x.c.id, m) ? '<span class="tag">Saved</span>' : ''}<span class="amt ${x.b.due > 0 ? 'due' : ''}">${money(x.b.due)}</span></div>`).join('')}</div>`
+      : '<div class="card muted">No deliveries or payments in this month.</div>'}`;
+  $('#bm').onchange = e => { UI.month = e.target.value || thisMonth(); render(); };
+  $('#bRoute').onchange = e => { UI.route = e.target.value; render(); };
+  $('#printAll').onclick = () => {
+    const list = rows.filter(x => x.b.milk > 0 || x.b.paper > 0 || x.b.due > 0);
+    if (!list.length) return toast('No bills for this month');
+    list.forEach(x => saveInvoice(x.c.id, m)); save();
+    const pa = $('#printArea'); pa.innerHTML = list.map(x => `<div class="pb">${invoiceHTML(x.c, m)}</div>`).join('');
+    pa.classList.remove('hide'); window.print(); setTimeout(() => pa.classList.add('hide'), 800);
+  };
+  const qi = $('#q'); qi.oninput = () => { UI.q.bills = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { render(); const n = $('#q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+  document.querySelectorAll('[data-c]').forEach(el => el.onclick = () => invoiceSheet(el.dataset.c, m));
+  $('#genAll').onclick = () => { let n = 0; rows.forEach(x => { if (x.b.milk > 0 || x.b.paper > 0) { saveInvoice(x.c.id, m); n++; } }); render(); saveSync(n + ' invoices saved'); };
+  $('#sendAll').onclick = () => sendQueue(m);
+}
+function sendQueue(m) {
+  const list = S.customers.map(c => ({ c, b: monthBill(c.id, m) })).filter(x => x.b.due > 0 && x.c.phone && (!UI.route || x.c.area === UI.route))
+    .sort((a, b) => (a.c.area || '').localeCompare(b.c.area || '') || a.c.name.localeCompare(b.c.name));
+  const invOf = c => saveInvoice(c.id, m);
+  list.forEach(x => invOf(x.c)); save();
+  const st = x => (invOf(x.c.id, m) || {}).sent || '';
+  const next = list.find(x => !st(x));
+  const done = list.filter(x => st(x) && st(x) !== 'skipped').length;
+  openSheet(`<h3>Send ${monthName(m)} bills${UI.route ? ' – ' + esc(UI.route) : ''}</h3>
+    <p class="muted" style="margin-top:0">${done} of ${list.length} sent. Tap the green button, press Send in WhatsApp, then come back – the next customer is ready.</p>
+    ${next ? `<a class="btn wa" style="width:100%;min-height:62px;font-size:17px" id="qNext" target="_blank" rel="noopener" href="${waLink(next.c.phone, billText(next.c, m))}">Send to ${esc(next.c.name)} · ${money(next.b.due)}</a>
+      <button class="btn alt" id="qSkip" style="width:100%;margin-top:8px">Skip ${esc(next.c.name)}</button>` : `<div class="card"><b>All bills done ✓</b></div>`}
+    <div class="list" style="margin-top:12px">${list.map(x => `<div class="item"><div class="t"><b>${esc(x.c.name)}</b><small>${esc(x.c.area || '')} · due ${money(x.b.due)}</small></div>${st(x) === 'skipped' ? '<span class="tag no">Skipped</span>' : st(x) ? '<span class="tag ok">Sent</span>' : ''}</div>`).join('') || '<div class="item muted">No customers with a due amount and phone number.</div>'}</div>
+    <div class="grid2" style="margin-top:12px"><button class="btn alt" id="qReset">Start again</button><button class="btn alt" id="cl">Close</button></div>`);
+  const mark = v => { const inv = S.invoices.find(i => i.customerId === next.c.id && i.month === m); inv.sent = v; save(); };
+  if (next) {
+    $('#qNext').addEventListener('click', () => { mark(today()); setTimeout(() => sendQueue(m), 400); });
+    $('#qSkip').onclick = () => { mark('skipped'); sendQueue(m); };
+  }
+  $('#qReset').onclick = () => { list.forEach(x => { const inv = S.invoices.find(i => i.customerId === x.c.id && i.month === m); if (inv) inv.sent = ''; }); save(); sendQueue(m); };
+  $('#cl').onclick = () => { closeSheet(); render(); };
+}
+function saveInvoice(cid, m, manualService) {
+  let inv = S.invoices.find(i => i.customerId === cid && i.month === m);
+  if (!inv) {
+    const seq = S.invoices.filter(i => i.month === m).length + 1;
+    inv = { id: uid(), no: 'SR-' + m.replace('-', '') + '-' + String(seq).padStart(3, '0'), customerId: cid, month: m, created: today() };
+    S.invoices.push(inv); ver++;
+  }
+  if (manualService != null) { inv.svcManual = true; inv.service = r2(manualService); ver++; }
+  const b = monthBill(cid, m);
+  Object.assign(inv, { packets: r2(b.packets), extra: r2(b.extra), litres: r2(b.litres), amount: b.milk, copies: r2(b.copies), paper: b.paper, service: b.service, prev: b.prev, paid: b.paid, due: b.due, status: b.due <= 0 ? 'Paid' : 'Unpaid', updated: today() });
+  return inv;
+}
+function billText(c, m) {
+  const b = monthBill(c.id, m);
+  const inv = S.invoices.find(i => i.customerId === c.id && i.month === m);
+  const line = pid => { const x = b.by[pid]; return `${prodName(pid === '_old' ? '' : pid)}: ${r2(x.packets)} ${unitOf(pid, x.packets)}${x.extra ? ' (incl. ' + r2(x.extra) + ' extra)' : ''} = ${money(x.amount)}`; };
+  const mk = Object.keys(b.by).filter(k => !b.by[k].paper), nk = Object.keys(b.by).filter(k => b.by[k].paper);
+  return `*${S.settings.business}*${S.settings.tagline ? '\n' + S.settings.tagline : ''}\nBill – ${monthName(m)}${inv ? ' (' + inv.no + ')' : ''}\nCustomer: ${c.name}\n\n` +
+    (mk.length ? mk.map(line).join('\n') + `\nTotal milk: ${pk(b.packets)} / ${L(b.litres)} = ${money(b.milk)}\n\n` : '') +
+    (nk.length ? nk.map(line).join('\n') + `\nTotal newspapers: ${cp(b.copies)} = ${money(b.paper)}\n\n` : '') +
+    (b.service ? `Service charge: ${money(b.service)}\n` : '') +
+    (b.prev > 0 ? `Previous due: ${money(b.prev)}\n` : b.prev < 0 ? `Advance paid earlier: − ${money(-b.prev)}\n` : '') +
+    (b.paid ? `Paid this month: − ${money(b.paid)}\n` : '') +
+    `*Total due: ${money(b.due)}*\n\n` + payLines().join('\n') + `\nThank you!`;
+}
+function invRows(b, paper) {
+  const ks = Object.keys(b.by).filter(k => !!b.by[k].paper === paper);
+  if (!ks.length) return '';
+  return `<tr><td colspan="5" style="background:#f1f5fd;font-weight:700">${paper ? 'Newspapers' : 'Milk'}</td></tr>` +
+    ks.map(pid => { const x = b.by[pid], p = prod(pid); return `<tr><td>${esc(p ? prodName(pid) : 'Milk')}${p ? `<br><small>${paper ? esc(p.brand) + ' · ' : ''}@ ${paper && num(p.sun) ? money(num(p.price)) + ', Sunday ' + money(num(p.sun)) : money(num(x.amount) / (x.packets || 1))} per ${paper ? 'copy' : 'packet'}</small>` : ''}</td><td>${r2(x.packets)}</td><td>${x.extra ? r2(x.extra) : '–'}</td><td>${paper ? '' : r2(x.litres)}</td><td>${money(x.amount)}</td></tr>`; }).join('') +
+    (paper ? `<tr class="tot"><td>Total newspapers</td><td>${r2(b.copies)}</td><td>${b.pextra ? r2(b.pextra) : '–'}</td><td></td><td>${money(b.paper)}</td></tr>`
+      : `<tr class="tot"><td>Total milk</td><td>${r2(b.packets)}</td><td>${b.extra ? r2(b.extra) : '–'}</td><td>${r2(b.litres)}</td><td>${money(b.milk)}</td></tr>`);
+}
+function invoiceHTML(c, m) {
+  const b = monthBill(c.id, m);
+  const inv = S.invoices.find(i => i.customerId === c.id && i.month === m);
+  const s = S.settings;
+  const pl = payLines();
+  return `<div class="inv"><div class="row" style="align-items:flex-start"><div><h4>${esc(s.business)}</h4>${s.tagline ? `<div style="font-size:13px;color:#0b3d91;margin-bottom:2px">${esc(s.tagline)}</div>` : ''}<small>${esc(s.address)}${s.phone ? '<br>Ph: ' + esc(s.phone) : ''}</small></div>
+    <div style="text-align:right;flex:0 0 auto"><b>INVOICE</b><br><small>${inv ? esc(inv.no) : 'Draft'}<br>${monthName(m)}</small></div></div>
+    <p style="margin:12px 0 8px"><b>Bill to:</b> ${esc(c.name)}<br><small>${esc(c.address || '')} ${esc(c.phone || '')}</small></p>
+    <div class="scroll"><table><thead><tr><th>Item</th><th>Qty</th><th>Extra</th><th>Litres</th><th>Amount</th></tr></thead><tbody>
+    ${invRows(b, false)}${invRows(b, true)}
+    ${!Object.keys(b.by).length ? '<tr><td colspan="5">Nothing delivered this month</td></tr>' : ''}
+    <tr><td>Service charge</td><td colspan="3"></td><td>${money(b.service)}</td></tr>
+    ${b.prev > 0 ? `<tr><td><b>Previous due</b></td><td colspan="3"></td><td><b>${money(b.prev)}</b></td></tr>` : b.prev < 0 ? `<tr><td>Advance paid earlier</td><td colspan="3"></td><td>− ${money(-b.prev)}</td></tr>` : ''}
+    ${b.paid ? `<tr><td>Paid this month</td><td colspan="3"></td><td>− ${money(b.paid)}</td></tr>` : ''}
+    <tr class="grand"><td>Total due</td><td colspan="3"></td><td>${money(b.due)}</td></tr></tbody></table></div>
+    <div class="pay"><b>Payment details</b><br>${pl.slice(0, -1).map(esc).join('<br>')}<br><span class="warn">${esc(pl[pl.length - 1])}</span></div></div>`;
+}
+function invoiceSheet(cid, m) {
+  const c = cust(cid); if (!c) return;
+  const b = monthBill(cid, m);
+  openSheet(`<h3>Invoice</h3>${invoiceHTML(c, m)}
+    <label for="iSvc">Service charge for ${monthName(m)} (₹) – change only for this bill</label>
+    <div class="row" style="flex-wrap:nowrap"><input id="iSvc" type="text" autocomplete="off" inputmode="decimal" value="${b.service}"><button class="btn alt sm" id="iSvcSet" style="flex:none">Update</button></div>
+    <div class="grid2" style="margin-top:12px"><button class="btn" id="iSave">${syncUrl() ? 'Save & sync' : 'Save invoice'}</button><button class="btn alt" id="iPrint">Print / PDF</button>
+    ${c.phone ? `<a class="btn wa" target="_blank" rel="noopener" id="iWa" href="${waLink(c.phone, billText(c, m))}">WhatsApp</a><a class="btn alt" href="${smsLink(c.phone, billText(c, m))}">SMS</a>` : ''}
+    <button class="btn alt" id="iPay">+ Payment</button><button class="btn alt" id="iCopy">Copy text</button></div>
+    <button class="btn alt" style="width:100%;margin-top:8px" id="cl">Close</button>`);
+  $('#cl').onclick = closeSheet;
+  $('#iSvcSet').onclick = () => { saveInvoice(cid, m, num($('#iSvc').value)); invoiceSheet(cid, m); saveSync('Service charge updated'); };
+  $('#iSave').onclick = () => { const i = saveInvoice(cid, m); invoiceSheet(cid, m); saveSync('Saved ' + i.no); };
+  if ($('#iWa')) $('#iWa').addEventListener('click', () => { const i = saveInvoice(cid, m); i.sent = today(); save(); });
+  $('#iPay').onclick = () => editForm('payments', null, { customerId: cid, amount: b.due > 0 ? b.due : '' });
+  $('#iCopy').onclick = () => { navigator.clipboard.writeText(billText(c, m)).then(() => toast('Copied'), () => toast('Copy not allowed')); };
+  $('#iPrint').onclick = () => { const p = $('#printArea'); p.innerHTML = invoiceHTML(c, m); p.classList.remove('hide'); window.print(); setTimeout(() => p.classList.add('hide'), 500); };
+}
+
+/* ---------- MORE ---------- */
+function more() {
+  const tiles = [['manage', 'Manage lists', 'Milk, newspapers, routes, delivery boys'], ['purchases', 'Purchases', 'Milk & newspapers bought · daily & monthly'],
+    ['distribution', 'Milk distribution', 'Packets given to boys, returns'], ['payments', 'Payments', S.payments.length + ' received'], ['log', 'Delivery log', S.deliveries.length + ' entries'],
+    ['invoices', 'Saved invoices', S.invoices.length + ' invoices'], ['data', 'Excel & backup', 'Excel file, Google Sheets, backup'], ['settings', 'Settings', 'Business, payment details, reminders']];
+  $('#main').innerHTML = `<div class="tiles">${tiles.map(t => `<button class="tile" data-v="${t[0]}">${t[1]}<small>${esc(t[2])}</small></button>`).join('')}</div>`;
+  document.querySelectorAll('.tile').forEach(b => b.onclick = () => go(b.dataset.v, true));
+}
+function products(only) {
+  const groups = [...new Set(S.products.filter(p => !only || p.cat === only).map(p => p.cat + '|' + p.brand))];
+  const unset = S.products.filter(p => (!only || p.cat === only) && p.active !== false && !num(p.price));
+  out().innerHTML = `${unset.length ? `<div class="card" style="border-color:var(--acc)"><b style="color:var(--acc)">${unset.length} prices not set yet</b><p class="muted" style="margin:4px 0 0">Type a price for each item marked “Set price” (for example newspapers), then tap Save prices.</p></div>` : ''}
+    <div class="card"><h2>Change prices</h2>
+      <p class="muted" style="margin-top:0">Type new prices below, choose from which date they apply, then tap Save. Deliveries before that date keep the old price. Newspapers can have a different Sunday price.</p>
+      <div class="row" style="flex-wrap:nowrap"><input type="date" id="pFrom" value="${esc(UI.from)}" aria-label="Apply from date"><button class="btn" id="pSave" style="flex:none">${syncUrl() ? 'Save & sync' : 'Save prices'}</button></div></div>
+    <div class="list">${groups.map(g => { const [cat, b] = g.split('|'); const paper = cat === 'Newspaper';
+      return `<div class="grp">${esc(paper ? 'Newspapers – ' + b : b + ' milk')}${paper ? '<span style="float:right;font-weight:400">Daily · Sunday</span>' : ''}</div>` + S.products.filter(p => p.cat === cat && p.brand === b).map(p => `<div class="item">
+      <div class="t click" data-p="${esc(p.id)}"><b>${esc(p.type)}</b><small>${paper ? 'per copy' : (num(p.size) || 500) + ' ml packet'}${p.active === false ? ' · not available' : ''}${!num(p.price) ? ' · <b style="display:inline;color:var(--acc)">Set price</b>' : ''}</small></div>
+      <input class="qty" type="text" autocomplete="off" inputmode="decimal" value="${num(p.price) ? esc(p.price) : ''}" placeholder="₹" data-price="${esc(p.id)}" aria-label="Price of ${esc(prodName(p.id))}">
+      ${paper ? `<input class="qty" type="text" autocomplete="off" inputmode="decimal" value="${esc(p.sun || '')}" placeholder="Sun" data-sun="${esc(p.id)}" aria-label="Sunday price of ${esc(p.type)}">` : ''}</div>`).join(''); }).join('')}</div>
+    <p class="muted">Tap + to add a new ${only === 'Newspaper' ? 'newspaper' : only === 'Milk' ? 'milk type' : 'milk type or newspaper'}. Tap a name to edit or hide it.</p>`;
+  $('#pFrom').onchange = e => UI.from = e.target.value || today();
+  document.querySelectorAll('[data-p]').forEach(x => x.onclick = () => editForm('products', x.dataset.p));
+  $('#pSave').onclick = () => {
+    const from = $('#pFrom').value || today();
+    let np = 0, nd = 0;
+    S.products.forEach(p => {
+      const ip = document.querySelector(`[data-price="${p.id}"]`), is = document.querySelector(`[data-sun="${p.id}"]`);
+      if (!ip) return;
+      const v = ip.value === '' ? num(p.price) : num(ip.value), sv = is ? (is.value === '' ? '' : num(is.value)) : p.sun;
+      if (v === num(p.price) && num(sv) === num(p.sun)) return;
+      p.price = v; if (is) p.sun = sv; np++;
+      for (const d of S.deliveries) if (d.productId === p.id && d.date >= from) { touch(d.date); d.price = priceFor(p, d.date); d.amount = r2(num(d.packets) * d.price); nd++; }
+    });
+    if (!np) return toast('No prices changed');
+    render(); saveSync(np + (np === 1 ? ' price' : ' prices') + ' updated' + (nd ? ' · ' + nd + ' deliveries from ' + fmtDate(from) + ' repriced' : ''));
+  };
+}
+function manage() {
+  const tabs = [['milk', 'Milk'], ['papers', 'Newspapers'], ['routes', 'Routes'], ['boys', 'Delivery boys']];
+  $('#main').innerHTML = `<div class="seg" style="margin-bottom:12px;flex-wrap:wrap">${tabs.map(([k, l]) => `<button data-mt="${k}" class="${UI.mtab === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="mbody"></div>`;
+  document.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { UI.mtab = b.dataset.mt; render(); });
+  ({ milk: () => products('Milk'), papers: () => products('Newspaper'), routes, boys })[UI.mtab]();
+}
+function plannedCopies(pid, date) {
+  const dd = dayRows(date).filter(d => d.productId === pid && d.status !== 'Skipped');
+  if (dd.length) return dd.reduce((a, d) => a + num(d.packets), 0);
+  return S.customers.filter(c => c.active !== false && (!c.startDate || c.startDate <= date)).reduce((a, c) => a + (c.items || []).filter(it => it.productId === pid).reduce((x, it) => x + num(it.packets), 0), 0);
+}
+function purchases() {
+  const paper = UI.pcat === 'Newspaper', W = paper ? 'newspaper' : 'milk', U = paper ? 'Copies' : 'Packets';
+  const seg = `<div class="seg" style="margin-bottom:8px"><button data-pc2="Milk" class="${!paper ? 'on' : ''}">Milk</button><button data-pc2="Newspaper" class="${paper ? 'on' : ''}">Newspapers</button></div>
+    <div class="seg" style="margin-bottom:12px"><button data-pt="day" class="${UI.ptab === 'day' ? 'on' : ''}">Daily purchases</button><button data-pt="month" class="${UI.ptab === 'month' ? 'on' : ''}">Monthly totals</button></div>`;
+  const wire = () => {
+    document.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { UI.ptab = b.dataset.pt; render(); });
+    document.querySelectorAll('[data-pc2]').forEach(b => b.onclick = () => { UI.pcat = b.dataset.pc2; render(); });
+  };
+  if (UI.ptab === 'month') { purchaseMonth(seg); return wire(); }
+  const rows = S.purchases.filter(x => x.date === UI.pdate && isPaper(x.productId) === paper).sort((a, b) => prodName(a.productId).localeCompare(prodName(b.productId)));
+  const tq = rows.reduce((a, x) => a + num(x.qty), 0), tr = rows.reduce((a, x) => a + num(x.returned), 0), ta = rows.reduce((a, x) => a + num(x.amount), 0);
+  $('#main').innerHTML = seg + `<div class="card"><label for="pdDate" style="margin-top:0">Date</label><input type="date" id="pdDate" value="${UI.pdate}">
+      <button class="btn" style="width:100%;margin-top:10px" id="pFill">Fill from customers’ ${W}</button>
+      <p class="muted" style="margin:8px 0 0">Adds each ${paper ? 'newspaper' : 'milk type'} your customers take on this date with the ${U.toLowerCase()} needed. Change the numbers to what you actually bought.</p></div>
+    <div class="stats"><div class="stat"><b>${r2(tq)}</b><span>${U} bought${tr ? ' · ' + r2(tr) + ' returned' : ''}</span></div><div class="stat"><b>${money(ta)}</b><span>${paper ? 'Newspaper' : 'Milk'} cost for ${fmtDate(UI.pdate)}</span></div></div>
+    ${rows.length ? `<div class="list"><div class="item muted" style="font-size:13px;padding:8px 14px"><span class="t">${paper ? 'Newspaper' : 'Milk'}</span><span style="width:76px;text-align:center">${U}</span><span style="width:76px;text-align:center">Cost ₹</span><span style="width:76px;text-align:center">Returned</span></div>
+      ${rows.map(x => `<div class="item"><div class="t click" data-pe="${esc(x.id)}"><b>${esc(prodName(x.productId))}</b><small>${money(num(x.amount))}${x.supplier ? ' · ' + esc(x.supplier) : ''}</small></div>
+      <input class="qty" type="text" autocomplete="off" inputmode="numeric" value="${esc(x.qty)}" data-pq="${esc(x.id)}" aria-label="${U} bought">
+      <input class="qty" type="text" autocomplete="off" inputmode="decimal" value="${esc(x.cost)}" placeholder="₹" data-pc="${esc(x.id)}" aria-label="Cost each">
+      <input class="qty" type="text" autocomplete="off" inputmode="numeric" value="${esc(x.returned || '')}" placeholder="0" data-pr="${esc(x.id)}" aria-label="Returned"></div>`).join('')}</div>`
+      : `<div class="card muted">No ${W} bought on this date yet. Tap “Fill from customers’ ${W}” or + to add one.</div>`}`;
+  wire();
+  $('#pdDate').onchange = e => { UI.pdate = e.target.value || today(); render(); };
+  $('#pFill').onclick = () => {
+    let n = 0;
+    S.products.filter(p => (p.cat === 'Newspaper') === paper && p.active !== false).forEach(p => {
+      const need = plannedCopies(p.id, UI.pdate);
+      if (!need || S.purchases.some(x => x.date === UI.pdate && x.productId === p.id)) return;
+      const x = { id: uid(), date: UI.pdate, productId: p.id, qty: need, cost: p.cost ?? '', returned: '', supplier: lastSupplier(UI.pcat), notes: '' };
+      x.amount = purchaseAmt(x); S.purchases.push(x); n++;
+    });
+    render(); saveSync(n ? n + ' ' + (paper ? (n === 1 ? 'newspaper' : 'newspapers') : (n === 1 ? 'milk type' : 'milk types')) + ' added' : 'Nothing new to add for this date');
+  };
+  const upd = (attr, key) => document.querySelectorAll(`[${attr}]`).forEach(i => i.onchange = () => {
+    const x = S.purchases.find(y => y.id === i.getAttribute(attr)); x[key] = i.value === '' ? '' : num(i.value);
+    if (key === 'cost') { const pp = prod(x.productId); if (pp) pp.cost = x[key]; }
+    x.amount = purchaseAmt(x); save(); render();
+  });
+  upd('data-pq', 'qty'); upd('data-pc', 'cost'); upd('data-pr', 'returned');
+  document.querySelectorAll('[data-pe]').forEach(e => e.onclick = () => editForm('purchases', e.dataset.pe));
+}
+function catMonth(m, paper) {
+  const res = {};
+  const r = pid => res[pid] || (res[pid] = { bought: 0, ret: 0, cost: 0, deliv: 0, sales: 0 });
+  S.purchases.filter(x => x.date.startsWith(m) && isPaper(x.productId) === paper).forEach(x => { const o = r(x.productId); o.bought += num(x.qty); o.ret += num(x.returned); o.cost += num(x.amount); });
+  S.deliveries.filter(d => d.date.startsWith(m) && delivered(d) && isPaper(d.productId) === paper).forEach(d => { const o = r(d.productId); o.deliv += num(d.packets); o.sales += num(d.amount); });
+  return res;
+}
+function purchaseMonth(seg) {
+  const paper = UI.pcat === 'Newspaper', U = paper ? 'copies' : 'packets';
+  const m = UI.pmonth, res = catMonth(m, paper), ks = Object.keys(res).sort((a, b) => prodName(a).localeCompare(prodName(b)));
+  const T = ks.reduce((a, k) => { const o = res[k]; a.b += o.bought; a.r += o.ret; a.c += o.cost; a.d += o.deliv; a.s += o.sales; return a; }, { b: 0, r: 0, c: 0, d: 0, s: 0 });
+  $('#main').innerHTML = seg + `<div class="card"><label for="pmM" style="margin-top:0">Month</label><input type="month" id="pmM" value="${m}"></div>
+    <div class="stats"><div class="stat"><b>${money(T.c)}</b><span>${paper ? 'Newspaper' : 'Milk'} purchases · ${r2(T.b)} ${U}</span></div>
+      <div class="stat"><b>${money(T.s - T.c)}</b><span>Margin (sales ${money(T.s)} − cost)</span></div></div>
+    ${ks.length ? `<div class="card scroll" style="padding:0"><table style="width:100%;border-collapse:collapse;font-size:14px">
+      <thead><tr style="text-align:right">${[paper ? 'Newspaper' : 'Milk', 'Bought', 'Returned', 'Delivered', 'Left over', 'Cost', 'Sales'].map((x, i) => `<th style="padding:10px 8px;border-bottom:1px solid var(--line);${i ? '' : 'text-align:left'}">${x}</th>`).join('')}</tr></thead>
+      <tbody>${ks.map(k => { const o = res[k], left = r2(o.bought - o.ret - o.deliv); return `<tr style="text-align:right"><td style="text-align:left;padding:8px">${esc(prodName(k))}</td><td>${r2(o.bought)}</td><td>${r2(o.ret)}</td><td>${r2(o.deliv)}</td><td style="${left > 0 ? 'color:var(--acc);font-weight:700' : ''}">${left}</td><td>${money(o.cost)}</td><td style="padding-right:8px">${money(o.sales)}</td></tr>`; }).join('')}
+      <tr style="text-align:right;font-weight:700;border-top:2px solid var(--ink)"><td style="text-align:left;padding:8px">Total</td><td>${r2(T.b)}</td><td>${r2(T.r)}</td><td>${r2(T.d)}</td><td>${r2(T.b - T.r - T.d)}</td><td>${money(T.c)}</td><td style="padding-right:8px">${money(T.s)}</td></tr></tbody></table></div>
+      <p class="muted">Left over = bought − returned − delivered to customers. Orange means ${U} bought but not delivered or returned.</p>`
+      : `<div class="card muted">No ${paper ? 'newspaper' : 'milk'} purchases or deliveries in this month.</div>`}`;
+  $('#pmM').onchange = e => { UI.pmonth = e.target.value || thisMonth(); render(); };
+}
+function routes() {
+  const rs = S.settings.routes;
+  out().innerHTML = `<div class="card"><h2>Add a route</h2><div class="row" style="flex-wrap:nowrap"><input id="rNew" placeholder="e.g. Green Meadows (Villas)"><button class="btn" id="rAdd" style="flex:none">Add</button></div></div>
+    <div class="list">${rs.map((r, i) => `<div class="item"><div class="t"><b>${esc(r)}</b><small>${S.customers.filter(c => c.area === r).length} customers</small></div>
+      <button class="btn alt sm" data-up="${i}" style="flex:none" aria-label="Move up">↑</button><button class="btn alt sm" data-rn="${i}" style="flex:none">Rename</button><button class="btn alt sm" data-rd="${i}" style="flex:none" aria-label="Delete">✕</button></div>`).join('') || '<div class="item muted">No routes yet.</div>'}</div>
+    <p class="muted">Routes appear in this order in the customer form and the filters.</p>`;
+  $('#rAdd').onclick = () => { const n = $('#rNew').value.trim(); if (!n) return; if (rs.includes(n)) return toast('Route already exists'); rs.push(n); render(); saveSync('Route added'); };
+  document.querySelectorAll('[data-rn]').forEach(b => b.onclick = () => {
+    const old = rs[+b.dataset.rn], n = (prompt('New name for ' + old, old) || '').trim();
+    if (!n || n === old) return;
+    rs[+b.dataset.rn] = n; let k = 0; S.customers.forEach(c => { if (c.area === old) { c.area = n; k++; } }); if (UI.route === old) UI.route = n;
+    render(); saveSync('Renamed · ' + k + ' customers updated');
+  });
+  document.querySelectorAll('[data-rd]').forEach(b => b.onclick = () => {
+    const r = rs[+b.dataset.rd], k = S.customers.filter(c => c.area === r).length;
+    if (k) return toast(k + ' customers use this route – move them first or rename it');
+    rs.splice(+b.dataset.rd, 1); render(); saveSync('Route deleted');
+  });
+  document.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; if (!i) return; [rs[i - 1], rs[i]] = [rs[i], rs[i - 1]]; save(); render(); });
+}
+function boys() {
+  listView('boys', [...S.boys].sort((a, b) => a.name.localeCompare(b.name)), b => {
+    const n = S.customers.filter(c => c.boyId === b.id && c.active !== false).length;
+    return `<div class="t"><b>${esc(b.name)}</b><small>${esc(b.phone || '')} · ${esc(b.area || '')} · ${n} customers</small></div>${b.active === false ? '<span class="tag no">Inactive</span>' : ''}`;
+  }, 'No delivery boys yet. Tap + to add.');
+}
+function distribution() {
+  listView('distribution', [...S.distribution].sort((a, b) => b.date.localeCompare(a.date)), d => {
+    const sold = num(d.packetsOut) - num(d.packetsBack);
+    return `<div class="t"><b>${fmtDate(d.date)} · ${esc(boyName(d.boyId) || 'Unassigned')}</b><small>Given ${pk(num(d.packetsOut))} (${L(num(d.litresOut))})${num(d.papersOut) ? ' + ' + cp(num(d.papersOut)) : ''} · returned ${r2(num(d.packetsBack))}</small></div><span class="amt">${r2(sold)} sold</span>`;
+  }, 'No distribution entries. Tap + or use “Save to distribution” on the Delivery screen.');
+}
+function payments() {
+  listView('payments', [...S.payments].sort((a, b) => b.date.localeCompare(a.date)), p =>
+    `<div class="t"><b>${esc(custName(p.customerId))}</b><small>${fmtDate(p.date)} · ${esc(p.mode || '')}</small></div><span class="amt">${money(num(p.amount))}</span>`, 'No payments yet.');
+}
+function log() {
+  const q = (UI.q.log || '').toLowerCase().trim(), since = ymd(new Date(Date.now() - 45 * 86400000));
+  const rows = (q.length >= 2 ? S.deliveries.filter(d => (custName(d.customerId) + ' ' + prodName(d.productId) + ' ' + d.date + ' ' + fmtDate(d.date) + ' ' + d.status + ' ' + boyName(d.boyId)).toLowerCase().includes(q))
+    : S.deliveries.filter(d => d.date >= since)).sort((a, b) => b.date.localeCompare(a.date));
+  listView('log', rows, d =>
+    `<div class="t"><b>${esc(custName(d.customerId))}</b><small>${fmtDate(d.date)} · ${esc(prodName(d.productId))} × ${r2(num(d.packets ?? d.qty))} · ${money(num(d.amount))}</small></div><span class="tag ${d.status === 'Delivered' ? 'ok' : d.status === 'Skipped' ? 'no' : ''}">${esc(d.status)}</span>`,
+    'No deliveries found.', id => editForm('deliveries', id), true);
+  if (!q) out().insertAdjacentHTML('beforeend', '<p class="muted">Showing the last 45 days. Search by name, milk or date (e.g. 05/12/2026) to find older entries.</p>');
+}
+function invoices() {
+  listView('invoices', [...S.invoices].sort((a, b) => b.month.localeCompare(a.month) || a.no.localeCompare(b.no)), i =>
+    `<div class="t"><b>${esc(i.no)} · ${esc(custName(i.customerId))}</b><small>${monthName(i.month)} · ${L(num(i.litres))} · ${money(num(i.amount) + num(i.service))}</small></div><span class="tag ${i.status === 'Paid' ? 'ok' : 'due'}">${esc(i.status)}</span>`,
+    'No invoices saved. Open Bills to create them.', id => { const i = S.invoices.find(x => x.id === id); invoiceSheet(i.customerId, i.month); });
+}
+
+/* ---------- EXCEL ---------- */
+const DEL_HEAD = {
+  milk: ['Delivery ID', 'Date', 'Customer', 'Route', 'Delivery Boy', 'Brand', 'Milk Type', 'Packets', 'Extra Packets', 'Litres', 'Price per Packet', 'Amount', 'Status', 'Notes'],
+  paper: ['Delivery ID', 'Date', 'Customer', 'Route', 'Delivery Boy', 'Language', 'Newspaper', 'Copies', 'Extra Copies', 'Price per Copy', 'Amount', 'Status', 'Notes'] };
+const delRow = d => { const p = prod(d.productId) || {}; return [d.id, d.date, custName(d.customerId), (cust(d.customerId) || {}).area || '', boyName(d.boyId), p.brand || '', p.type || '', num(d.packets ?? d.qty), extraOf(d)]; };
+const milkRow = d => [...delRow(d), dLitres(d), num(d.price ?? d.rate), num(d.amount), d.status, d.notes || ''];
+const paperRow = d => [...delRow(d), num(d.price), num(d.amount), d.status, d.notes || ''];
+function tables(o = {}) {
+  const yn = v => v === false ? 'No' : 'Yes';
+  const T2 = (cols, rows) => ({ cols, rows });
+  const monthly = {};
+  const mrow = m => monthly[m] || (monthly[m] = [0, 0, 0, 0, 0, 0, 0]);
+  S.deliveries.filter(delivered).forEach(d => { const x = mrow(d.date.slice(0, 7)); if (isPaper(d.productId)) { x[5] += num(d.packets); x[6] += num(d.amount); } else { x[0] += num(d.packets); x[1] += dLitres(d); x[2] += num(d.amount); } });
+  const sortedDel = o.noDeliveries ? [] : S.deliveries.filter(d => !o.month || d.date.startsWith(o.month)).sort((a, b) => a.date.localeCompare(b.date));
+  S.customers.forEach(c => monthsOf(c.id).forEach(m => { mrow(m)[3] += serviceFor(c.id, m); }));
+  S.payments.forEach(p => { mrow(p.date.slice(0, 7))[4] += num(p.amount); });
+  return {
+    'Customers': T2(['Customer ID', 'Name', 'Phone', 'Address', 'Route', 'Delivery Boy', 'Daily Items (milk & newspapers × qty)', 'Items per Day', 'Service Charge Type', 'Service Charge', 'Start Date', 'Active', 'Balance Due', 'Notes'],
+      S.customers.map(c => [c.id, c.name, c.phone || '', c.address || '', c.area || '', boyName(c.boyId), planText(c), (c.items || []).reduce((a, it) => a + num(it.packets), 0), c.svcType || 'None', num(c.svcAmt), c.startDate || '', yn(c.active), balance(c.id), c.notes || ''])),
+    'Products': T2(['Product ID', 'Category', 'Brand / Language', 'Name', 'Price', 'Sunday Price', 'Purchase Cost', 'Packet Size ml', 'Available'],
+      S.products.map(p => [p.id, p.cat || 'Milk', p.brand, p.type, num(p.price), p.cat === 'Newspaper' && num(p.sun) ? num(p.sun) : '', p.cost === '' || p.cost == null ? '' : num(p.cost), p.cat === 'Newspaper' ? '' : num(p.size) || 500, yn(p.active)])),
+    'Milk Distribution': T2(['Entry ID', 'Date', 'Delivery Boy', 'Packets Given', 'Litres Given', 'Newspapers Given', 'Packets Returned', 'Packets Sold', 'Notes'],
+      [...S.distribution].sort((a, b) => a.date.localeCompare(b.date)).map(d => [d.id, d.date, boyName(d.boyId), num(d.packetsOut), num(d.litresOut), num(d.papersOut), num(d.packetsBack), r2(num(d.packetsOut) - num(d.packetsBack)), d.notes || ''])),
+    ...(o.noDeliveries ? {} : {
+    'Milk Delivery': T2(DEL_HEAD.milk, sortedDel.filter(d => !isPaper(d.productId)).map(milkRow)),
+    'Newspaper Delivery': T2(DEL_HEAD.paper, sortedDel.filter(d => isPaper(d.productId)).map(paperRow)) }),
+    'Purchases': T2(['Purchase ID', 'Date', 'Category', 'Brand / Language', 'Item', 'Bought', 'Returned', 'Net', 'Cost Each', 'Amount', 'Supplier', 'Notes'],
+      [...S.purchases].sort((a, b) => a.date.localeCompare(b.date)).map(x => { const p = prod(x.productId) || {}; return [x.id, x.date, p.cat || '', p.brand || '', p.type || '', num(x.qty), num(x.returned), r2(num(x.qty) - num(x.returned)), num(x.cost), num(x.amount), x.supplier || '', x.notes || '']; })),
+    'Purchases Monthly': T2(['Month', 'Category', 'Brand / Language', 'Item', 'Bought', 'Returned', 'Delivered', 'Left Over', 'Purchase Cost', 'Sales', 'Margin'],
+      [...new Set([...S.purchases.map(x => x.date.slice(0, 7)), ...S.deliveries.map(d => d.date.slice(0, 7))])].sort().flatMap(m => [false, true].flatMap(pp => { const res = catMonth(m, pp);
+        return Object.keys(res).map(k => { const o = res[k], p = prod(k) || {}; return [m, pp ? 'Newspaper' : 'Milk', p.brand || '', p.type || '', r2(o.bought), r2(o.ret), r2(o.deliv), r2(o.bought - o.ret - o.deliv), r2(o.cost), r2(o.sales), r2(o.sales - o.cost)]; }); }))),
+    'Delivery Boys': T2(['Boy ID', 'Name', 'Phone', 'Area', 'Vehicle', 'Joining Date', 'Salary', 'Active', 'Customers Assigned', 'Notes'],
+      S.boys.map(b => [b.id, b.name, b.phone || '', b.area || '', b.vehicle || '', b.joinDate || '', num(b.salary), yn(b.active), S.customers.filter(c => c.boyId === b.id).length, b.notes || ''])),
+    'Payments': T2(['Payment ID', 'Date', 'Customer', 'Amount', 'Mode', 'Notes'],
+      [...S.payments].sort((a, b) => a.date.localeCompare(b.date)).map(p => [p.id, p.date, custName(p.customerId), num(p.amount), p.mode || '', p.notes || ''])),
+    'Invoices': T2(['Invoice No', 'Month', 'Customer', 'Route', 'Packets', 'Extra Packets', 'Litres', 'Milk Amount', 'Newspaper Copies', 'Newspaper Amount', 'Service Charge', 'Previous Due', 'Paid in Month', 'Total Due', 'Status', 'Sent on WhatsApp', 'Created'],
+      [...S.invoices].sort((a, b) => a.no.localeCompare(b.no)).map(i => [i.no, i.month, custName(i.customerId), (cust(i.customerId) || {}).area || '', num(i.packets), num(i.extra), num(i.litres), num(i.amount), num(i.copies), num(i.paper), num(i.service), num(i.prev), num(i.paid), num(i.due), i.status, i.sent || '', i.created])),
+    'Monthly Summary': T2(['Month', 'Milk Packets', 'Milk Litres', 'Milk Sales', 'Newspaper Copies', 'Newspaper Sales', 'Service Charges', 'Total Billed', 'Collected'],
+      Object.keys(monthly).sort().map(m => { const x = monthly[m]; return [m, r2(x[0]), r2(x[1]), r2(x[2]), r2(x[5]), r2(x[6]), r2(x[3]), r2(x[2] + x[6] + x[3]), r2(x[4])]; }))
+  };
+}
+function buildWorkbook(month) {
+  if (!window.XLSX) { toast('Excel library still loading – try again'); return null; }
+  const wb = XLSX.utils.book_new();
+  const t = tables({ month });
+  for (const name in t) {
+    const ws = XLSX.utils.aoa_to_sheet([t[name].cols, ...t[name].rows]);
+    ws['!cols'] = t[name].cols.map((c, i) => ({ wch: Math.min(45, Math.max(c.length + 2, ...t[name].rows.slice(0, 200).map(r => String(r[i] ?? '').length + 2))) }));
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  }
+  const blob = new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  return { blob, name: 'SriRaghavendra_' + (month || 'all') + '_' + today() + '.xlsx' };
+}
+async function exportExcel(share, month) {
+  toast('Preparing Excel…'); await new Promise(r => setTimeout(r, 50));
+  const f = buildWorkbook(month); if (!f) return;
+  if (share) {
+    const file = new File([f.blob], f.name, { type: f.blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: f.name }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    toast('Sharing not supported here – downloading instead');
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.download = f.name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast('Saved ' + f.name + ' to Downloads');
+}
+
+/* ---------- GOOGLE SHEETS SYNC (via your own Apps Script) ---------- */
+let syncing = false, syncAgain = false, syncDone = Promise.resolve(true);
+function jsonp(url) {
+  return new Promise((res, rej) => {
+    const cb = 'mbcb' + Date.now() + Math.floor(Math.random() * 1000);
+    const sc = document.createElement('script');
+    const done = () => { clearTimeout(t); delete window[cb]; sc.remove(); };
+    const t = setTimeout(() => { done(); rej(new Error('No reply from the Google script – paste the new script and deploy a New version')); }, 25000);
+    window[cb] = d => { done(); res(d); };
+    sc.onerror = () => { done(); rej(new Error('Google script link could not be opened – check the link and that access is Anyone')); };
+    sc.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb;
+    document.head.appendChild(sc);
+  });
+}
+const scriptGet = params => jsonp(syncUrl() + (syncUrl().includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(syncKey()) + '&' + params);
+let lastStatus = null;
+async function confirmSync(started) {
+  const st = await scriptGet('action=status');
+  if (!st.ok) throw new Error(st.error || 'Script error');
+  if (!st.attempt) throw new Error('Old script – paste the new script and deploy a New version');
+  lastStatus = st;
+  return new Date(st.last).getTime() > started - 5 * 60000;
+}
+function explainFailure(started) {
+  const st = lastStatus;
+  if (st && new Date(st.attempt).getTime() > started - 5 * 60000) return 'Google script received the data but stopped: ' + (st.error || 'unknown error – see Executions');
+  return 'Your data never reached the Google script. Phone clock: ' + new Date().toLocaleTimeString('en-GB') + '. Last time script received data: ' + (st && st.attempt !== 'never' ? new Date(st.attempt).toLocaleString('en-GB') : 'never') + '. Check Who has access is exactly Anyone (open the link in an Incognito tab to test).';
+}
+const cleanRows = (cols, rows) => {
+  const pc = cols.map((c, i) => c === 'Phone' ? i : -1).filter(i => i >= 0);
+  return rows.map(r => r.map((v, i) => v == null ? '' : pc.includes(i) && v ? "'" + v : (typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v)));
+};
+let scriptV = 0;
+async function scriptVersion() {
+  if (scriptV) return scriptV;
+  const st = await scriptGet('action=status');
+  if (!st.ok) throw new Error(st.error || 'Script error');
+  scriptV = st.v || 3; return scriptV;
+}
+async function postBody(body) {           // send, and confirm with the script if the reply can't be read
+  const started = Date.now();
+  let j = null;
+  try { const res = await fetch(syncUrl(), { method: 'POST', body }); j = await res.json(); } catch (e) { j = null; }
+  if (j && !j.ok) throw new Error(j.error || 'Sync failed');
+  if (!j) {
+    let ok = await confirmSync(started);
+    if (!ok) {
+      try { await fetch(syncUrl(), { method: 'POST', body, mode: 'no-cors' }); } catch (e) { throw new Error('Cannot reach Google: ' + e.message); }
+      await new Promise(r => setTimeout(r, 2500));
+      ok = await confirmSync(started);
+    }
+    if (!ok) throw new Error(explainFailure(started));
+  }
+}
+async function syncV4() {
+  const meta = S.meta || (S.meta = { synced: {}, core: '' });
+  meta.synced = meta.synced || {};
+  const by = IX().byDate, sigs = {}, enc = {};
+  for (const d in by) { enc[d] = by[d].map(encD); sigs[d] = hashStr(JSON.stringify(enc[d])); }
+  const changed = Object.keys(sigs).filter(d => meta.synced[d] !== sigs[d]).sort().reverse();   // newest days first
+  const removed = Object.keys(meta.synced).filter(d => !sigs[d]);
+  const core = coreOf(), cSig = coreSig(core);
+  let first = true;
+  do {
+    const batch = changed.splice(0, 31);
+    const t = tables({ noDeliveries: true }), sheets = {};
+    if (first) for (const n in t) sheets[n] = [t[n].cols, ...cleanRows(t[n].cols, t[n].rows)];
+    const dayTabs = { 'Milk Delivery': { header: DEL_HEAD.milk, dates: {} }, 'Newspaper Delivery': { header: DEL_HEAD.paper, dates: {} } };
+    const parts = {};
+    for (const d of batch) {
+      const rows = [...(by[d] || [])].sort((a, b) => ((cust(a.customerId) || {}).area || '').localeCompare((cust(b.customerId) || {}).area || '') || custName(a.customerId).localeCompare(custName(b.customerId)));
+      dayTabs['Milk Delivery'].dates[d] = cleanRows(DEL_HEAD.milk, rows.filter(x => !isPaper(x.productId)).map(milkRow));
+      dayTabs['Newspaper Delivery'].dates[d] = cleanRows(DEL_HEAD.paper, rows.filter(x => isPaper(x.productId)).map(paperRow));
+      parts['d:' + d] = JSON.stringify(enc[d]);
+    }
+    const drop = first ? removed.map(d => 'd:' + d) : [];
+    if (first) for (const d of removed) { dayTabs['Milk Delivery'].dates[d] = []; dayTabs['Newspaper Delivery'].dates[d] = []; }
+    const sendCore = first && cSig !== meta.core;
+    if (sendCore) parts.core = JSON.stringify(core);
+    if (!first && !batch.length) break;
+    if (!changed.length && first) $('#sync').textContent = '↻ syncing';
+    else $('#sync').textContent = '↻ syncing (' + changed.length + ' days left)';
+    await postBody(JSON.stringify({ v: 4, key: syncKey(), sheets, dayTabs, parts, drop }));
+    for (const d of batch) meta.synced[d] = sigs[d];
+    if (first) { for (const d of removed) delete meta.synced[d]; if (sendCore) meta.core = cSig; }
+    first = false;
+    persist();
+  } while (changed.length);
+}
+async function syncLegacy() {             // older Google script (version 3): sends everything
+  const t = tables(), sheets = {};
+  for (const n in t) sheets[n] = [t[n].cols, ...cleanRows(t[n].cols, t[n].rows)];
+  const body = JSON.stringify({ key: syncKey(), sheets, backup: JSON.stringify(S) });
+  if (body.length > 20e6) throw new Error('Too much data for the old Google script – paste the new script (version 4) and deploy a New version');
+  await postBody(body);
+}
+async function pushSync(silent) {
+  const s = S.settings;
+  if (!syncUrl()) { if (!silent) toast('Google Sheets sync is not set up'); return false; }
+  if (!navigator.onLine) { if (!silent) toast('Offline – will sync later'); s.lastError = 'Offline'; return false; }
+  if (syncing) { syncAgain = true; return syncDone; }
+  syncing = true; $('#sync').textContent = '↻ syncing';
+  let ok = false, resolveDone; syncDone = new Promise(r => resolveDone = r);
+  const verAtStart = ver;
+  try {
+    if (await scriptVersion() >= 4) await syncV4(); else await syncLegacy();
+    s.lastSync = new Date().toLocaleString('en-GB'); s.lastError = ''; if (ver === verAtStart) dirty = false; persist(); ok = true;
+    if (!silent) toast('Synced to Google Sheets');
+  } catch (e) { s.lastError = e.message; scriptV = 0; if (!silent) toast('Sync failed: ' + e.message); }
+  syncing = false; syncLabel(); if (view === 'data') render();
+  if (syncAgain || (ok && ver !== verAtStart)) { syncAgain = false; ok = await pushSync(true); }
+  resolveDone(ok);
+  return ok;
+}
+/* Save button helper: saves on the phone, then syncs to Google Sheets straight away and says so */
+async function saveSync(msg) {
+  save();
+  if (!syncUrl()) { toast(msg); return; }
+  clearTimeout(syncT);
+  toast(msg + ' · syncing…');
+  const ok = await pushSync(true);
+  toast(ok ? msg + ' · synced ✓' : msg + ' on phone · sync failed – will retry' + (S.settings.lastError ? ' (' + S.settings.lastError.slice(0, 80) + ')' : ''));
+}
+async function pullSync() {
+  const s = S.settings;
+  if (!syncUrl()) return toast('Google Sheets sync is not set up');
+  if (!confirm('Replace ALL data on this phone with the copy saved in Google Sheets?')) return;
+  try {
+    let data;
+    if (await scriptVersion() >= 4) {
+      const ls = await scriptGet('action=parts');
+      if (!ls.ok) throw new Error(ls.error || 'Restore failed');
+      const parts = {};
+      for (let i = 0; i < ls.rows; i += 40) {
+        toast('Restoring… ' + Math.min(100, Math.round(i / Math.max(1, ls.rows) * 100)) + '%');
+        const pg = await scriptGet('action=backup&from=' + i + '&n=40');
+        if (!pg.ok) throw new Error(pg.error || 'Restore failed');
+        Object.assign(parts, pg.parts);
+      }
+      if (!parts.core) throw new Error('No backup yet – sync from the phone first');
+      data = JSON.parse(parts.core);
+      const dels = Array.isArray(data.deliveries) ? data.deliveries : [];
+      for (const k in parts) if (k.startsWith('d:')) for (const a of JSON.parse(parts[k])) dels.push(decD(a, k.slice(2)));
+      data.deliveries = dels;
+      data.meta = { synced: {}, core: '' };
+    } else {
+      const j = await scriptGet('action=backup');
+      if (!j.ok) throw new Error(j.error || 'Restore failed');
+      data = JSON.parse(j.backup);
+    }
+    data.settings = Object.assign({}, data.settings, { url: s.url, key: s.key });
+    load(data); fillLitres();
+    const by = IX().byDate; for (const d in by) S.meta.synced[d] = hashStr(JSON.stringify(by[d].map(encD)));
+    S.meta.core = coreSig(coreOf());
+    persistAll(); dirty = false; render(); toast('Restored from Google Sheets');
+  } catch (e) { toast('Restore failed: ' + e.message); }
+}
+window.addEventListener('online', () => { if (dirty && syncUrl()) pushSync(true); });
+
+
+
+function data() {
+  const s = S.settings;
+  $('#main').innerHTML = `
+    <div class="card"><h2>Excel file</h2><p class="muted" style="margin-top:0">One workbook with sheets: Customers, Products, Milk Distribution, Milk Delivery, Newspaper Delivery, Purchases, Purchases Monthly, Delivery Boys, Payments, Invoices, Monthly Summary.</p>
+      <label for="xm">Deliveries to include</label><select id="xm"><option value="${thisMonth()}">This month (${monthName(thisMonth())})</option>${[1, 2, 3].map(k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); const m = ymd(d).slice(0, 7); return `<option value="${m}">${monthName(m)}</option>`; }).join('')}<option value="">Everything (large file)</option></select>
+      <div class="grid2" style="margin-top:10px"><button class="btn" id="xd">Download Excel</button><button class="btn alt" id="xs">Share to Drive / WhatsApp</button></div></div>
+    ${syncUrl() ? `<div class="card"><h2>Google Sheets</h2>
+      <p class="muted" style="margin-top:0">Your data is copied to your Google Sheet automatically after changes.</p>
+      <div class="grid2"><button class="btn" id="ss">Sync now</button><button class="btn alt" id="sp">Restore from Sheets</button></div>
+      ${scriptV && scriptV < 4 ? '<p class="muted" style="color:var(--acc)"><b>Update your Google script to version 4</b> for faster syncing – your sheet will slow down as data grows.</p>' : ''}
+      <p class="muted">${s.lastSync ? 'Last synced: ' + esc(s.lastSync) : 'Not synced yet.'}${dirty ? ' Changes waiting to sync.' : ''}${s.lastError && dirty ? '<br>Last error: ' + esc(s.lastError) : ''}</p></div>` : ''}
+    <div class="card"><h2>Backup file</h2><p class="muted" style="margin-top:0">Full backup you can keep in Drive and restore later.</p>
+      <div class="grid2"><button class="btn alt" id="bd">Save backup</button><label class="btn alt" style="margin:0;color:var(--ink)">Restore backup<input type="file" id="br" accept=".json,application/json" class="hide"></label></div></div>`;
+  $('#xd').onclick = () => exportExcel(false, $('#xm').value);
+  $('#xs').onclick = () => exportExcel(true, $('#xm').value);
+  if ($('#ss')) { $('#ss').onclick = () => pushSync(false); $('#sp').onclick = () => pullSync(); }
+  $('#bd').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = 'SriRaghavendra_backup_' + today() + '.json'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); };
+  $('#br').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => { const d = JSON.parse(t); if (!d.customers) throw 0; if (!confirm('Replace all data on this phone with this backup?')) return; load(d); render(); saveSync('Backup restored'); }).catch(() => toast('Not a valid backup file'));
+  };
+}
+
+/* ---------- SETTINGS & REMINDERS ---------- */
+function settings() {
+  const s = S.settings;
+  const F = [['business', 'Business name'], ['tagline', 'Sub heading (shown under the name and on bills)'], ['phone', 'Business phone'], ['address', 'Business address'],
+    ['payApps', 'Payment apps (shown on bills)'], ['payName', 'Payment account name'], ['payPhone', 'Payment phone number'], ['upi', 'UPI ID (optional)'],
+    ['dueDay', 'Pay on or before this day of every month'], ['cur', 'Currency symbol'], ['cc', 'Country code for WhatsApp (91 for India)']];
+  $('#main').innerHTML = `<div class="card"><form id="sf">${F.map(([k, l]) => `<label for="s_${k}">${l}</label><input id="s_${k}" value="${esc(s[k])}" ${k === 'dueDay' || k === 'cc' ? 'inputmode="numeric"' : ''}>`).join('')}
+    <label for="s_theme">Look &amp; colours</label><select id="s_theme">${Object.keys(THEMES).map(k => `<option value="${k}" ${k === (s.theme || 'sky') ? 'selected' : ''}>${THEMES[k][0]}</option>`).join('')}</select>
+    <label for="s_remind">Daily reminder time</label><input type="time" id="s_remind" value="${esc(s.remind)}">
+    <label for="s_notify">Reminder notifications</label><select id="s_notify"><option value="1" ${s.notify ? 'selected' : ''}>On</option><option value="0" ${!s.notify ? 'selected' : ''}>Off</option></select>
+    <p class="muted">Reminds you when today's delivery isn't recorded, when bills are due to be sent, and when there are unsynced changes.</p>
+    <button class="btn" style="width:100%;margin-top:10px" type="submit">${syncUrl() ? 'Save settings & sync' : 'Save settings'}</button></form></div>
+    <p class="muted" style="text-align:center">App version ${APP_VERSION}</p>
+`;
+  $('#s_theme').onchange = e => { S.settings.theme = e.target.value; applyTheme(); };
+  $('#sf').onsubmit = async e => {
+    e.preventDefault();
+    F.forEach(([k]) => s[k] = $('#s_' + k).value.trim());
+    s.dueDay = Math.min(28, Math.max(1, parseInt(s.dueDay) || 5));
+    s.remind = $('#s_remind').value || '06:00'; s.notify = $('#s_notify').value === '1'; s.theme = $('#s_theme').value;
+    if (s.notify && 'Notification' in window && Notification.permission !== 'granted') {
+      const p = await Notification.requestPermission(); if (p !== 'granted') { s.notify = false; toast('Notifications blocked in phone settings'); }
+    }
+    render(); saveSync('Settings saved');
+  };
+}
+async function notify(title, body) {
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg) reg.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'milkbook' });
+    else new Notification(title, { body, icon: 'icon-192.png' });
+  } catch (e) {}
+}
+function checkReminders() {
+  const s = S.settings;
+  if (!s.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const now = new Date(), hm = pad(now.getHours()) + ':' + pad(now.getMinutes()), t = today();
+  if (hm < s.remind || s.lastRemind === t) return;
+  const td = dayRows(t);
+  const msgs = [];
+  if (!td.length) msgs.push("Today's delivery isn't loaded yet.");
+  else if (td.some(d => d.status === 'Pending')) msgs.push(td.filter(d => d.status === 'Pending').length + ' deliveries still pending today.');
+  if (now.getDate() === 1) msgs.push('New month – time to send last month’s bills.');
+  if (now.getDate() === Math.max(1, (parseInt(s.dueDay) || 5) - 1)) msgs.push('Payment due date is tomorrow – send reminders to customers with dues.');
+  if (dirty && syncUrl()) msgs.push('You have changes not yet synced to Google Sheets.');
+  s.lastRemind = t; persist();
+  if (msgs.length) notify(s.business || 'Sri Raghavendra', msgs.join(' '));
+}
+
+/* ---------- sample data ---------- */
+function demo() {
+  const b1 = { id: uid(), name: 'Ravi', phone: '9876500001', area: 'North colony', active: true, joinDate: today() };
+  const b2 = { id: uid(), name: 'Suresh', phone: '9876500002', area: 'Market road', active: true, joinDate: today() };
+  S.boys.push(b1, b2);
+  const list = [['Lakshmi Rao', 'Apilla (Flats)', b1, [['p1', 2]], 'Per month', 100], ['Anil Kumar', 'Apilla (Flats)', b1, [['p13', 1], ['p1', 1]], 'Per packet', 2],
+    ['Priya Sharma', 'Villa Greens (Villas)', b2, [['p7', 2]], 'None', ''], ['Mohammed Ali', 'Villascapes', b2, [['p18', 2]], 'Per month', 150], ['Kavitha Reddy', 'Apilla (Flats)', b1, [['p9', 1]], 'Per month', 50]];
+  const d0 = new Date(); d0.setDate(1);
+  list.forEach(([n, a, b, items, st, sa], i) => {
+    const c = { id: uid(), name: n, phone: '98765100' + pad(i), address: (12 + i) + ', ' + a, area: a, boyId: b.id, items: items.map(([productId, packets]) => ({ productId, packets })), svcType: st, svcAmt: sa, active: true, startDate: ymd(d0) };
+    S.customers.push(c);
+    for (let d = new Date(d0); ymd(d) < today(); d.setDate(d.getDate() + 1)) {
+      c.items.forEach(it => { const p = prod(it.productId), ex = Math.random() < .08 ? 1 : 0; S.deliveries.push({ id: uid(), date: ymd(d), customerId: c.id, productId: p.id, boyId: b.id, packets: it.packets + ex, planned: it.packets, extra: false, price: p.price, litres: litresOf(p.id, it.packets + ex), amount: (it.packets + ex) * p.price, status: Math.random() < .05 ? 'Skipped' : 'Delivered', notes: '' }); });
+    }
+    if (i % 2 === 0) S.payments.push({ id: uid(), date: today(), customerId: c.id, amount: 500, mode: 'GPay', notes: '' });
+  });
+  save(); render(); toast('Sample data loaded');
+}
+
+/* ---------- start ---------- */
+function fillLitres() { for (const d of S.deliveries) if (d.litres == null) d.litres = d.productId ? litresOf(d.productId, d.packets) : num(d.packets ?? d.qty); }
+function load(d) {
+  const b = blank();
+  S = Object.assign(b, d);
+  S.settings = Object.assign(blank().settings, d.settings || {});
+  if (!d.settings || !d.settings.business || d.settings.business === 'My Dairy') S.settings.business = 'Sri Raghavendra';
+  if (!d.settings || d.settings.tagline == null) S.settings.tagline = 'Milk and newspaper delivery';
+  if (!d.settings || !d.settings.theme) S.settings.theme = 'sky';
+  if (!d.settings || d.settings.payName == null) Object.assign(S.settings, { payApps: 'GPay / PhonePe', payName: 'Rakesh', payPhone: '9000193888', dueDay: 5 });
+  if (!Array.isArray(d.products) || !d.products.length) S.products = ALLPRODUCTS.map(p => Object.assign({}, p));
+  S.products.forEach(p => { if (!p.cat) p.cat = 'Milk'; });
+  if (!S.products.some(p => p.cat === 'Newspaper')) S.products.push(...PAPERS.map(p => Object.assign({}, p)));
+  S.products.forEach(p => { if (p.cat === 'Newspaper' && !num(p.price)) { p.price = 2;
+    S.deliveries.forEach(d => { if (d.productId === p.id && !num(d.price)) { touch(d.date); d.price = priceFor(p, d.date); d.amount = r2(num(d.packets) * d.price); } }); } });
+  for (const k of ['boys', 'customers', 'distribution', 'deliveries', 'payments', 'invoices', 'purchases']) if (!Array.isArray(S[k])) S[k] = [];
+  S.customers.forEach(c => { if (!Array.isArray(c.items)) c.items = []; if (!c.svcType) c.svcType = 'None'; });
+  if (!Array.isArray(S.settings.routes)) S.settings.routes = blank().settings.routes;
+  S.customers.forEach(c => { if (c.area && !S.settings.routes.includes(c.area)) S.settings.routes.push(c.area); });
+  S.meta = Object.assign({ synced: {}, core: '' }, d.meta || {});
+  ver++;
+}
+(async () => {
+  await idbOpen();
+  const all = await idbAll();
+  if (all.core) {
+    const d = Object.assign({}, all.core), dels = [];
+    for (const k in all) if (k.startsWith('d:') && all[k] && all[k].r) { const date = k.slice(2); for (const a of all[k].r) dels.push(decD(a, date)); savedSig[date] = all[k].s; }
+    d.deliveries = dels; load(d); fillLitres();
+    if (touched.size) persist();
+  } else if (all.state) { load(all.state); fillLitres(); persistAll(); }
+  else if (all.legacy) { load(all.legacy); fillLitres(); }
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  render();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    const hadSW = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !window._reloaded) { window._reloaded = true; location.reload(); } });
+  }
+  checkReminders(); setInterval(checkReminders, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkReminders(); else { clearTimeout(saveT); persistAll(); if (dirty && syncUrl()) pushSync(true); } });
+})();
+}
+</script>
+</body>
+</html>
