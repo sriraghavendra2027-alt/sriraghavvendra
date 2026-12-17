@@ -191,7 +191,7 @@ nav button.on svg{background:var(--blue2)}
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbx58t5OQ57saiLuHkglUC_q2IxvFJTgLfySKeBvOjQxKhWcPkdc2iMbQsFRrWU_OIUTOA/exec';
 const SYNC_KEY = 'abcd';
 /* ========================================================================== */
-const APP_VERSION = '38';
+const APP_VERSION = '39';
 const syncUrl = () => SYNC_URL || S.settings.url || '';
 const syncKey = () => SYNC_URL ? SYNC_KEY : (S.settings.key || '');
 
@@ -1197,51 +1197,6 @@ function bills() {
   $('#sendAll').onclick = () => sendQueue(m);
 }
 /* ---------- PDF bill links (saved in your Google Drive by the script) ---------- */
-const billSig = (c, m) => hashStr(billText(c, m));
-const billFile = (c, m) => { const i = invOf(c.id, m); return 'Bill_' + (i ? i.no : m) + '_' + safeName(c.name) + '.pdf'; };
-const linkReady = (c, m) => { const i = invOf(c.id, m); return i && i.pdfUrl && i.pdfSig === billSig(c, m) ? i.pdfUrl : ''; };
-const withLink = (text, url) => url ? text + '\n\n📄 *Download your bill (PDF):*\n' + url : text;
-async function billLink(cid, m) {
-  const c = cust(cid); if (!c) throw new Error('Customer not found');
-  const inv = saveInvoice(cid, m), ready = linkReady(c, m); if (ready) return ready;
-  if (!syncUrl()) throw new Error('Google Sheets link is not set');
-  if (await scriptVersion() < 5) { scriptV = 0; throw new Error('Update the Google script to version 5 (guide section 25)'); }
-  const sig = billSig(c, m), name = billFile(c, m);
-  const data = (await invoicePdf(c, m)).output('datauristring').split(',')[1];
-  const body = JSON.stringify({ key: syncKey(), action: 'billpdf', name, data });
-  let j = null;
-  try { const res = await fetch(syncUrl(), { method: 'POST', body }); j = await res.json(); } catch (e) { j = null; }
-  if (j && !j.ok) throw new Error(j.error || 'Could not save the PDF');
-  let url = j && j.url;
-  if (!url) {
-    try { await fetch(syncUrl(), { method: 'POST', body, mode: 'no-cors' }); } catch (e) { throw new Error('Cannot reach Google: ' + e.message); }
-    for (let k = 0; k < 4 && !url; k++) {
-      await new Promise(r => setTimeout(r, 1500));
-      const r = await scriptGet('action=billurl&name=' + encodeURIComponent(name));
-      if (r.ok) url = r.url;
-    }
-    if (!url) throw new Error('Google did not return the PDF link');
-  }
-  inv.pdfUrl = url; inv.pdfSig = sig; save();
-  return url;
-}
-const prep = { m: '', busy: false, err: {} };
-async function prepareLinks(m, list) {
-  if (prep.busy && prep.m === m) return;
-  const todo = list.filter(x => { const i = invOf(x.c.id, m); return !(i && i.sent) && !linkReady(x.c, m) && !prep.err[x.c.id]; });
-  if (!todo.length) return;
-  prep.m = m; prep.busy = true;
-  await Promise.resolve();
-  try {
-    for (const x of todo) {
-      if (prep.m !== m) break;
-      if (linkReady(x.c, m) || prep.err[x.c.id]) continue;
-      try { await billLink(x.c.id, m); }
-      catch (e) { prep.err[x.c.id] = e.message; if (/version 5|not set|reach Google/.test(e.message)) break; }
-      if ($('#qList') && UI.queue === m) sendQueue(m);
-    }
-  } finally { prep.busy = false; if ($('#qList') && UI.queue === m) sendQueue(m); }
-}
 function sendQueue(m) {
   UI.queue = m;
   const list = S.customers.map(c => ({ c, b: monthBill(c.id, m) })).filter(x => x.b.due > 0 && x.c.phone && (!UI.route || x.c.area === UI.route))
@@ -1250,22 +1205,10 @@ function sendQueue(m) {
   const st = x => (invOf(x.c.id, m) || {}).sent || '';
   const next = list.find(x => !st(x));
   const done = list.filter(x => st(x) && st(x) !== 'skipped').length;
-  const useLinks = !!syncUrl();
-  const url = next && linkReady(next.c, m), err = next && prep.err[next.c.id];
-  const tag = x => st(x) === 'skipped' ? '<span class="tag no">Skipped</span>' : st(x) ? '<span class="tag ok">Sent</span>'
-    : !useLinks ? '' : linkReady(x.c, m) ? '<span class="tag">PDF ready</span>' : prep.err[x.c.id] ? '<span class="tag no">PDF failed</span>' : '<span class="tag">Preparing…</span>';
-  let main = '';
-  if (next) {
-    const label = `${esc(next.c.name)} · ${money(next.b.due)}`;
-    main = !useLinks
-      ? `<a class="btn wa" style="width:100%;min-height:62px;font-size:17px" id="qGo" target="_blank" rel="noopener" href="${waLink(next.c.phone, billText(next.c, m))}">Send bill to ${label}</a>`
-      : url ? `<a class="btn wa" style="width:100%;min-height:62px;font-size:17px" id="qGo" target="_blank" rel="noopener" href="${waLink(next.c.phone, withLink(billText(next.c, m), url))}">Send bill + PDF to ${label}</a>`
-      : err ? `<div class="card" style="border-color:var(--red)"><b>PDF link failed for ${esc(next.c.name)}</b><p class="muted" style="margin:4px 0 8px">${esc(err)}</p><button class="btn alt sm" id="qRetry">Try again</button></div>
-          <a class="btn wa" style="width:100%;min-height:62px;font-size:17px;margin-top:8px" id="qGo" target="_blank" rel="noopener" href="${waLink(next.c.phone, billText(next.c, m))}">Send bill without PDF to ${label}</a>`
-      : `<button class="btn wa" style="width:100%;min-height:62px;font-size:17px;opacity:.6" disabled>Preparing ${esc(next.c.name)}'s PDF…</button>`;
-  }
+  const tag = x => st(x) === 'skipped' ? '<span class="tag no">Skipped</span>' : st(x) ? '<span class="tag ok">Sent</span>' : '';
+  const main = next ? `<a class="btn wa" style="width:100%;min-height:62px;font-size:17px" id="qGo" target="_blank" rel="noopener" href="${waLink(next.c.phone, billText(next.c, m))}">Send bill to ${esc(next.c.name)} · ${money(next.b.due)}</a>` : '';
   openSheet(`<h3>Send ${monthName(m)} bills${UI.route ? ' – ' + esc(UI.route) : ''}</h3>
-    <p class="muted" style="margin-top:0">${done} of ${list.length} sent. Tap the green button – WhatsApp opens ${next ? esc(next.c.name) + "'s" : 'the customer\'s'} chat with the bill${useLinks ? ' and PDF link' : ''}. Press Send, then come back for the next customer.</p>
+    <p class="muted" style="margin-top:0">${done} of ${list.length} sent. Tap the green button – WhatsApp opens ${next ? esc(next.c.name) + "'s" : 'the customer\'s'} chat with the bill. Press Send, then come back for the next customer.</p>
     ${next ? `${main}
       <div class="grid2" style="margin-top:8px"><button class="btn alt" id="qPdf">Share PDF file</button><button class="btn alt" id="qSkip">Skip ${esc(next.c.name)}</button></div>` : `<div class="card"><b>All bills done ✓</b></div>`}
     <div class="list" id="qList" style="margin-top:12px">${list.map(x => `<div class="item"><div class="t"><b>${esc(x.c.name)}</b><small>${esc(x.c.area || '')} · due ${money(x.b.due)}</small></div>${tag(x)}</div>`).join('') || '<div class="item muted">No customers with a due amount and phone number.</div>'}</div>
@@ -1275,11 +1218,9 @@ function sendQueue(m) {
     $('#qGo') && $('#qGo').addEventListener('click', () => { mark(today()); setTimeout(() => sendQueue(m), 400); });
     $('#qSkip').onclick = () => { mark('skipped'); sendQueue(m); };
     $('#qPdf').onclick = async () => { if (await shareInvoicePdf(next.c.id, m)) { mark(today()); setTimeout(() => sendQueue(m), 300); } };
-    if ($('#qRetry')) $('#qRetry').onclick = () => { delete prep.err[next.c.id]; scriptV = 0; sendQueue(m); };
   }
-  $('#qReset').onclick = () => { list.forEach(x => { const inv = invOf(x.c.id, m); if (inv) inv.sent = ''; }); prep.err = {}; save(); sendQueue(m); };
+  $('#qReset').onclick = () => { list.forEach(x => { const inv = invOf(x.c.id, m); if (inv) inv.sent = ''; }); save(); sendQueue(m); };
   $('#cl').onclick = () => { UI.queue = ''; closeSheet(); render(); };
-  if (useLinks) prepareLinks(m, list);
 }
 function saveInvoice(cid, m, manualService) {
   let inv = S.invoices.find(i => i.customerId === cid && i.month === m);
@@ -1351,9 +1292,9 @@ function invoiceSheet(cid, m) {
     <button class="btn alt" id="iPdf">Share PDF file</button><button class="btn alt" id="iPay">+ Payment</button></div>
     <div class="card" style="margin-top:14px;padding:12px">
       <div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><h2 style="margin:0;flex:1">WhatsApp message</h2><button class="btn alt sm" id="iReset" style="flex:none">Reset</button></div>
-      <p class="muted" style="margin:0 0 6px" id="iNote">You can change the text before sending.</p>
+      <p class="muted" style="margin:0 0 6px">You can change the text before sending.</p>
       <textarea id="iMsg" rows="14" style="font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;min-height:320px;background:var(--blue2);border-color:var(--line)">${esc(billText(c, m))}</textarea>
-      ${c.phone ? `<a class="btn wa" style="width:100%;min-height:58px;font-size:17px;margin-top:8px" target="_blank" rel="noopener" id="iWa" href="#">${syncUrl() ? 'Send on WhatsApp + PDF' : 'Send on WhatsApp'}</a>` : ''}
+      ${c.phone ? `<a class="btn wa" style="width:100%;min-height:58px;font-size:17px;margin-top:8px" target="_blank" rel="noopener" id="iWa" href="#">Send on WhatsApp</a>` : ''}
       <div style="display:grid;grid-template-columns:${c.phone ? '1fr 1fr' : '1fr'};gap:8px;margin-top:8px">${c.phone ? `<a class="btn alt" id="iSms" href="#">SMS</a>` : ''}<button class="btn alt" id="iCopy">Copy</button></div>
       ${c.phone ? '' : '<p class="muted" style="margin:6px 0 0">Add a phone number to this customer to send on WhatsApp.</p>'}
     </div>
@@ -1362,20 +1303,7 @@ function invoiceSheet(cid, m) {
   const links = () => { if ($('#iWa')) $('#iWa').href = waLink(c.phone, msg()); if ($('#iSms')) $('#iSms').href = smsLink(c.phone, plainText(msg())); };
   links();
   $('#iMsg').oninput = links;
-    const strip = t => t.replace(/\n\n📄 \*Download your bill \(PDF\):\*\n\S+$/, '');
-  $('#iReset').onclick = () => { $('#iMsg').value = withLink(billText(c, m), linkReady(c, m)); links(); };
-  const wa = $('#iWa'), note = $('#iNote');
-  const busy = on => { if (!wa) return; wa.style.opacity = on ? '.55' : ''; wa.style.pointerEvents = on ? 'none' : ''; };
-  if (syncUrl() && c.phone) {
-    const put = u => { $('#iMsg').value = withLink(strip(msg()), u); links(); note.textContent = 'PDF link added. You can change the text before sending.'; };
-    const ready = linkReady(c, m);
-    if (ready) put(ready);
-    else {
-      busy(true); wa.textContent = 'Preparing PDF…'; note.textContent = 'Saving the PDF to Google Drive…';
-      billLink(cid, m).then(u => { if (!$('#iMsg')) return; put(u); wa.textContent = 'Send on WhatsApp + PDF'; busy(false); })
-        .catch(e => { if (!$('#iMsg')) return; wa.textContent = 'Send on WhatsApp'; busy(false); note.innerHTML = '<span style="color:var(--red)">PDF link failed: ' + esc(e.message) + '</span> – the message will go without it.'; });
-    }
-  }
+  $('#iReset').onclick = () => { $('#iMsg').value = billText(c, m); links(); };
   $('#cl').onclick = closeSheet;
   $('#iSvcSet').onclick = () => { saveInvoice(cid, m, num($('#iSvc').value)); invoiceSheet(cid, m); saveSync('Service charge updated'); };
   $('#iSave').onclick = () => { const i = saveInvoice(cid, m); invoiceSheet(cid, m); saveSync('Saved ' + i.no); };

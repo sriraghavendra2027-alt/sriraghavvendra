@@ -1,4 +1,4 @@
-const CACHE = 'milkbook-v38';
+const CACHE = 'milkbook-v39';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './xlsx.full.min.js', './jspdf.umd.min.js', './jspdf.plugin.autotable.min.js'];
 
 self.addEventListener('install', e => {

@@ -318,30 +318,12 @@ Open any bill. Under the buttons there's now a **WhatsApp message** box showing 
 
 The WhatsApp bill now shows a table with the columns **Item | Qty | Ext | Rs**, split into Milk and Newspapers, with totals, service charge, previous due and **TOTAL DUE**. WhatsApp keeps the columns lined up. SMS sends the same table without the WhatsApp formatting marks.
 
-## 25. PDF bill links in WhatsApp (version 37)
+## 25. Sending bills on WhatsApp (version 39)
 
-WhatsApp opens the right customer's chat with the bill table and a link to their PDF bill. You don't need to pick the contact.
+PDF links are no longer used, so the bills don't need Google Drive.
 
-**One-time setup (about 5 minutes):**
-1. Open your Google Sheet, then go to **Extensions → Apps Script**.
-2. Delete everything in **Code.gs** and paste in the new **google-apps-script.gs**. Check that line 3 still says `const KEY = 'abcd';`.
-3. Press **Save**.
-4. In the function box at the top, choose **testDrive** and press **Run**.
-   - Google asks for permission. Tap **Review permissions**, then choose your account.
-   - Tap **Advanced → Go to (project) → Allow**. This lets the script save bills to your Drive.
-   - The log then shows **Bill folder ready**.
-5. Go to **Deploy → Manage deployments**, tap the ✏️ pencil, set **Version: New version**, then **Deploy**. Your link stays the same.
+**One bill:** open it and tap **Send on WhatsApp**. WhatsApp opens that customer's chat with the bill table typed in, and you press Send.
 
-**Sending all bills:** in **Bills → Send all bills**, the app saves each PDF to the Drive folder **Sri Raghavendra Bills**. Each customer shows **Preparing…** and then **PDF ready**.
-- Tap the green **Send bill + PDF to (name)** button. WhatsApp opens that customer's chat with everything typed in.
-- Press **Send**, then come back. The next customer is ready.
+**All bills:** go to **Bills → Send all bills** and tap **Send bill to (name)**. Press Send in WhatsApp, come back, and the next customer is ready.
 
-**One bill:** open the bill and tap **🔗 Add PDF link**, then **WhatsApp**.
-
-**Privacy:** each link opens only that one bill. The folder itself is not shared. Bills older than 60 days are removed from Drive automatically.
-
-**If a bill changes after its link was made** (for example, you edit a delivery), the app makes a new PDF link automatically.
-
-## 26. One button to send a bill (version 38)
-
-When you open a bill, the app saves its PDF to Google Drive straight away. The green button shows **Preparing PDF…** for a few seconds, then **Send on WhatsApp + PDF**. One tap opens the customer's chat with the bill table and the PDF link. If the PDF can't be saved (for example, with no internet or before the script setup in section 25), the button sends the bill without the link and shows why. **Share PDF file** is still there if you ever want to send the file itself.
+**Share PDF file** still sends the PDF itself. You'll have to choose the contact in WhatsApp for this one.
