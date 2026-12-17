@@ -258,3 +258,18 @@ WhatsApp only accepts files through Android's Share menu, so you pick the contac
 
 - `jspdf.umd.min.js`
 - `jspdf.plugin.autotable.min.js`
+
+## 20. Printing route lists (version 31)
+
+On the Delivery screen, tap **Send route list**. Then:
+
+- **🖨 Print** next to a delivery boy prints his list.
+- **🖨 Print all delivery boys** prints every boy's list, one per page.
+
+The printed sheet has the same tables as the PDF:
+
+- **What to take** at the top, with totals.
+- **Every house in route order**, with no-milk houses in red.
+- **An empty Done box** for each house, so the boy can tick it off on paper.
+
+Android's print screen lets you pick a printer, or **Save as PDF**.

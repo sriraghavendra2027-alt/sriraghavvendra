@@ -112,7 +112,17 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .pb{break-after:page;page-break-after:always;padding:8px 0}
 .inv td small{color:#555}
 .hide{display:none!important}
-@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;left:0;top:0;width:100%}}
+@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;left:0;top:0;width:100%}#printArea .pb:last-child{break-after:auto;page-break-after:auto}@page{margin:12mm}html,body{background:#fff!important}}
+.rt{background:#fff;color:#111;font:13px/1.35 system-ui,-apple-system,Roboto,sans-serif}
+.rt .hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0b3d91;padding-bottom:6px;margin-bottom:10px}
+.rt h4{margin:0;font-size:20px;color:#0b3d91}
+.rt table{width:100%;border-collapse:collapse;margin-bottom:10px}
+.rt th{background:#0b3d91;color:#fff;text-align:left;padding:6px;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rt td{border:1px solid #bbb;padding:6px;vertical-align:top}
+.rt .r{text-align:right}
+.rt tr.no td{background:#fde2e2;color:#b3261e;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rt .box{width:18px;height:18px;border:2px solid #333;border-radius:3px;margin:auto}
+.rt .warn{color:#b3261e;font-weight:700}
 
 /* ===== Look & feel: themes ===== */
 :root{--hd1:#0b3d91;--hd2:#1d5fd1;--sh:0 1px 2px rgba(16,24,40,.05),0 6px 16px rgba(16,24,40,.06);--r:16px}
@@ -177,7 +187,7 @@ nav button.on svg{background:var(--blue2)}
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbx58t5OQ57saiLuHkglUC_q2IxvFJTgLfySKeBvOjQxKhWcPkdc2iMbQsFRrWU_OIUTOA/exec';
 const SYNC_KEY = 'abcd';
 /* ========================================================================== */
-const APP_VERSION = '30';
+const APP_VERSION = '31';
 const syncUrl = () => SYNC_URL || S.settings.url || '';
 const syncKey = () => SYNC_URL ? SYNC_KEY : (S.settings.key || '');
 
@@ -918,6 +928,38 @@ async function shareInvoicePdf(cid, m) {
   catch (e) { toast('PDF failed: ' + e.message); return false; }
 }
 
+function routeHTML(boyId, date) {
+  const b = boy(boyId) || {}, { list, take } = routeData(boyId, date), s = S.settings;
+  const day = new Date(date + 'T00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const tk = Object.keys(take).sort((x, z) => (isPaper(x) - isPaper(z)) || prodName(x).localeCompare(prodName(z)));
+  const milkQ = tk.filter(k => !isPaper(k)).reduce((a, k) => a + take[k].q, 0), milkL = tk.filter(k => !isPaper(k)).reduce((a, k) => a + take[k].l, 0), papQ = tk.filter(k => isPaper(k)).reduce((a, k) => a + take[k].q, 0);
+  const noCount = list.filter(x => !x.give.length).length;
+  const pauseOf = (c, pid) => (c.pauses || []).find(x => x.from <= date && date <= x.to && (x.what === 'Both' || x.what === (isPaper(pid) ? 'Newspaper' : 'Milk')));
+  const why = st => { const pz = pauseOf(st.c, st.no[0].pid); return pz ? (pz.from === pz.to ? 'stopped today' : 'stopped till ' + fmtDate(pz.to).slice(0, 5)) + (pz.note ? ', ' + pz.note : '') : 'not today'; };
+  const noWhat = st => { const m = st.no.some(x => !isPaper(x.pid)), p = st.no.some(x => isPaper(x.pid)); return m && p ? 'NO MILK & NO PAPER' : m ? 'NO MILK' : 'NO PAPER'; };
+  let n = 0;
+  const rows = list.map(st => {
+    const c = st.c, where = c.address && c.area && c.address.includes(c.area) ? c.address : [c.address, c.area].filter(Boolean).join(', ');
+    if (!st.give.length) return `<tr class="no"><td>✕</td><td>${esc(c.name)}</td><td>${esc(where)}</td><td>–</td><td>${esc(noWhat(st) + ' – ' + why(st))}</td><td></td></tr>`;
+    n++;
+    return `<tr><td>${n}</td><td><b>${esc(c.name)}</b></td><td>${esc(where)}</td><td>${st.give.map(d => esc(prodName(d.productId)) + ' × ' + r2(num(d.packets)) + (extraOf(d) ? ' (+' + r2(extraOf(d)) + ' extra)' : '')).join('<br>')}</td><td class="warn">${st.no.length ? esc(noWhat(st).toLowerCase() + ' (' + why(st) + ')') : ''}</td><td><div class="box"></div></td></tr>`;
+  }).join('');
+  return `<div class="rt"><div class="hd"><div><h4>${esc(s.business)}</h4><small>${esc(s.tagline || '')}</small></div>
+    <div style="text-align:right"><b>DELIVERY LIST</b><br><b>${esc(b.name || '')}</b><br><small>${esc(day)}</small></div></div>
+    <table><thead><tr><th>Take with you</th><th class="r">Qty</th><th class="r">Litres</th></tr></thead><tbody>
+    ${tk.map(k => `<tr><td>${esc(prodName(k))}</td><td class="r">${r2(take[k].q)} ${unitOf(k, take[k].q)}</td><td class="r">${isPaper(k) ? '' : r2(take[k].l)}</td></tr>`).join('') || '<tr><td colspan="3">Nothing to deliver</td></tr>'}
+    <tr><td><b>Total</b></td><td class="r"><b>${[milkQ ? pk(milkQ) : '', papQ ? cp(papQ) : ''].filter(Boolean).join(' + ') || '0'}</b></td><td class="r"><b>${milkQ ? L(milkL) : ''}</b></td></tr></tbody></table>
+    ${noCount ? `<p class="warn" style="margin:0 0 8px">NO MILK today: ${noCount} ${noCount === 1 ? 'house' : 'houses'} (marked in red)</p>` : ''}
+    <table><thead><tr><th style="width:26px">#</th><th>Customer</th><th>Address</th><th>Milk / newspaper</th><th>Note</th><th style="width:44px;text-align:center">Done</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="warn" style="margin:6px 0 0">Do not collect cash from customers.</p></div>`;
+}
+function printRoutes(ids) {
+  const pages = ids.filter(id => routeData(id, UI.date).list.length).map(id => `<div class="pb">${routeHTML(id, UI.date)}</div>`);
+  if (!pages.length) return toast('Nothing to print for this day');
+  const pa = $('#printArea'); pa.innerHTML = pages.join(''); pa.classList.remove('hide');
+  window.print();
+  setTimeout(() => pa.classList.add('hide'), 800);
+}
 function routeMessage() {
   const ids = UI.boy ? [UI.boy] : S.boys.filter(b => b.active !== false).map(b => b.id);
   const list = ids.map(id => {
@@ -928,13 +970,19 @@ function routeMessage() {
     const give = stops.filter(s => s.give.length).length, no = stops.length - give;
     const totalQ = Object.keys(take).filter(k => !isPaper(k)).reduce((a, k) => a + take[k].q, 0);
     return `<div class="item" style="flex-wrap:wrap"><div class="t"><b>${esc(b.name)}</b><small>${give} ${give === 1 ? 'stop' : 'stops'} · ${pk(totalQ)}${no ? ` · <b style="display:inline;color:var(--bad)">🔴 ${no} no milk</b>` : ''}</small></div>
+      <button class="btn alt sm" style="flex:none" data-rprint="${esc(id)}">🖨 Print</button>
       <button class="btn wa sm" style="flex:none" data-rpdf="${esc(id)}">📄 PDF</button>
       ${b.phone ? `<a class="btn alt sm" style="flex:none" href="${waLink(b.phone, text)}" target="_blank" rel="noopener">Text</a>` : ''}
       <details style="width:100%;margin-top:6px"><summary class="muted" style="min-height:32px;display:flex;align-items:center">Preview message</summary>
       <pre style="white-space:pre-wrap;font:14px/1.45 system-ui,sans-serif;background:var(--blue2);padding:10px;border-radius:10px;margin:6px 0 0">${esc(text).replace(/🔴[^\n]*/g, m => `<span style="color:var(--bad);font-weight:700">${m}</span>`)}</pre></details></div>`;
   }).join('');
-  setTimeout(() => document.querySelectorAll('[data-rpdf]').forEach(bt => bt.onclick = () => shareRoutePdf(bt.dataset.rpdf)), 0);
-  openSheet(`<h3>Send route list – ${fmtDate(UI.date)}</h3><p class="muted"><b>📄 PDF</b> makes a table – choose WhatsApp, then the delivery boy. <b>Text</b> opens WhatsApp with the list as a message. Houses not taking milk are marked in red.</p><div class="list">${list || '<div class="item muted">No deliveries assigned to delivery boys for this day.</div>'}</div><button class="btn alt" style="width:100%;margin-top:12px" id="cl">Close</button>`);
+  setTimeout(() => {
+    document.querySelectorAll('[data-rpdf]').forEach(bt => bt.onclick = () => shareRoutePdf(bt.dataset.rpdf));
+    document.querySelectorAll('[data-rprint]').forEach(bt => bt.onclick = () => printRoutes([bt.dataset.rprint]));
+    if ($('#printAllR')) $('#printAllR').onclick = () => printRoutes(ids);
+  }, 0);
+  openSheet(`<h3>Send route list – ${fmtDate(UI.date)}</h3><p class="muted"><b>📄 PDF</b> makes a table – choose WhatsApp, then the delivery boy. <b>Text</b> opens WhatsApp with the list as a message. <b>🖨 Print</b> prints a paper copy with a Done box for each house. Houses not taking milk are marked in red.</p>
+    ${ids.length > 1 ? '<button class="btn" style="width:100%;margin-bottom:10px" id="printAllR">🖨 Print all delivery boys</button>' : ''}<div class="list">${list || '<div class="item muted">No deliveries assigned to delivery boys for this day.</div>'}</div><button class="btn alt" style="width:100%;margin-top:12px" id="cl">Close</button>`);
   $('#cl').onclick = closeSheet;
 }
 
