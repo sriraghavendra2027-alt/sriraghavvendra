@@ -150,6 +150,10 @@ nav button svg{padding:3px 14px;border-radius:14px;box-sizing:content-box;transi
 nav button.on svg{background:var(--blue2)}
 .fab{border-radius:20px;box-shadow:0 8px 18px rgba(0,0,0,.25)}
 .grp{background:var(--blue2);color:var(--blue)}
+.qbtn{flex:none!important;min-width:64px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-weight:800;font-size:16px;padding:0 8px}
+.qbtn small{font-weight:500;font-size:12px;color:var(--mut)}
+.qbtn.less{border-color:var(--acc);color:var(--acc);background:#fff4e6}
+.qbtn.more{border-color:var(--blue);color:var(--blue)}
 .item .t b{font-weight:700}
 .st{border-radius:12px}
 .tile{font-size:15px;position:relative;padding-top:18px}
@@ -187,7 +191,7 @@ nav button.on svg{background:var(--blue2)}
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbx58t5OQ57saiLuHkglUC_q2IxvFJTgLfySKeBvOjQxKhWcPkdc2iMbQsFRrWU_OIUTOA/exec';
 const SYNC_KEY = 'abcd';
 /* ========================================================================== */
-const APP_VERSION = '31';
+const APP_VERSION = '32';
 const syncUrl = () => SYNC_URL || S.settings.url || '';
 const syncKey = () => SYNC_URL ? SYNC_KEY : (S.settings.key || '');
 
@@ -324,6 +328,7 @@ const prodName = id => { const p = prod(id); return !p ? '(old entry)' : p.cat =
 const priceFor = (p, date) => p.cat === 'Newspaper' && num(p.sun) > 0 && new Date(date + 'T00:00').getDay() === 0 ? num(p.sun) : num(p.price);
 const unitOf = (pid, n) => isPaper(pid) ? (r2(n) === 1 ? 'copy' : 'copies') : (r2(n) === 1 ? 'packet' : 'packets');
 const cp = n => r2(n) + (r2(n) === 1 ? ' newspaper' : ' newspapers');
+const lessOf = d => d.planned != null && d.planned !== '' && d.status !== 'Skipped' ? Math.max(0, num(d.planned) - num(d.packets)) : 0;
 const extraOf = d => d.planned != null && d.planned !== '' ? Math.max(0, num(d.packets) - num(d.planned)) : (d.extra === true ? num(d.packets) : 0);
 const dLitres = d => d.litres != null && d.litres !== '' ? num(d.litres) : num(d.qty);
 const litresOf = (pid, packets) => isPaper(pid) ? 0 : r2(num(packets) * num((prod(pid) || {}).size || 500) / 1000);
@@ -712,12 +717,12 @@ function deliver() {
       <div class="stat"><b>${money(done.reduce((a, d) => a + num(d.amount), 0))}</b><span>Value delivered</span></div>
     </div>
     ${stopped.length ? `<p class="muted" style="margin:0 2px 8px">⏸ Stopped today: ${stopped.map(c => esc(c.name)).join(', ')}</p>` : ''}
-    ${rows.length ? `<div class="listhead"><span>${rows.length} ${UI.dcat === 'Newspaper' ? 'newspaper' : 'milk'} ${rows.length === 1 ? 'delivery' : 'deliveries'} · ${pending ? pending + ' to check' : 'all checked ✓'}</span><button class="btn alt sm" id="all" ${pending ? '' : 'disabled style="opacity:.5"'}>✓ Mark all</button></div>
+    ${rows.length ? `<div class="listhead"><span>${rows.length} ${UI.dcat === 'Newspaper' ? 'newspaper' : 'milk'} ${rows.length === 1 ? 'delivery' : 'deliveries'} · ${pending ? pending + ' to check' : 'all checked ✓'}<br><small>Tap the number to change today's quantity</small></span><button class="btn alt sm" id="all" ${pending ? '' : 'disabled style="opacity:.5"'}>✓ Mark all</button></div>
     <div class="list">${rows.map(d => {
       const c = cust(d.customerId) || {};
       return `<div class="item">
         <div class="t click" data-edit="${esc(d.id)}"><b>${esc(c.name || '(deleted)')}</b><small>${isPaper(d.productId) ? '📰 ' : ''}${esc(prodName(d.productId))} · ${money(num(d.price))}${c.area ? ' · ' + esc(c.area) : ''}${extraOf(d) ? ' · <b style="display:inline;color:var(--acc)">+' + r2(extraOf(d)) + ' extra</b>' : ''}</small></div>
-        <span class="amt" style="min-width:58px;text-align:center">${r2(num(d.packets ?? d.qty))} <small style="font-weight:400;color:var(--mut)">${isPaper(d.productId) ? 'copy' : 'pkt'}</small></span>
+        <button class="qbtn${lessOf(d) ? ' less' : extraOf(d) ? ' more' : ''}" data-qty="${esc(d.id)}" aria-label="Change quantity">${lessOf(d) ? `${r2(num(d.packets))} <small>of ${r2(num(d.planned))}</small>` : r2(num(d.packets ?? d.qty))} <small>${isPaper(d.productId) ? 'copy' : 'pkt'}</small></button>
         <button class="st ${d.status === 'Delivered' ? 'ok' : ''}" data-s="Delivered" data-id="${esc(d.id)}" aria-label="Delivered">✓</button>
         <button class="st ${d.status === 'Skipped' ? 'no' : ''}" data-s="Skipped" data-id="${esc(d.id)}" aria-label="Skipped">✕</button>
       </div>`;
@@ -742,6 +747,7 @@ function deliver() {
   });
 
   document.querySelectorAll('[data-edit]').forEach(x => x.onclick = () => editForm('deliveries', x.dataset.edit));
+  document.querySelectorAll('[data-qty]').forEach(x => x.onclick = () => qtySheet(x.dataset.qty));
   if ($('#extra')) $('#extra').onclick = () => editForm('deliveries', null, { date: UI.date, boyId: UI.boy });
   if ($('#extra')) $('#extra').textContent = UI.dcat === 'Newspaper' ? '+ Extra newspaper' : '+ Extra milk';
   if ($('#toDist')) $('#toDist').onclick = () => {
@@ -800,7 +806,7 @@ function routeText(boyId, date) {
     const c = s.c, where = c.address && c.area && c.address.includes(c.area) ? c.address : [c.address, c.area].filter(Boolean).join(', ');
     if (!s.give.length) { const l = noLabel(s); return `🔴 *${l.what}* – ~${c.name}~${where ? ' (' + where + ')' : ''} – ${l.why}`; }
     n++;
-    const items = s.give.map(d => `${prodName(d.productId)} × ${r2(num(d.packets))}${extraOf(d) ? ' (+' + r2(extraOf(d)) + ' extra)' : ''}`).join(', ');
+    const items = s.give.map(d => `${prodName(d.productId)} × ${r2(num(d.packets))}${extraOf(d) ? ' (+' + r2(extraOf(d)) + ' extra)' : ''}${lessOf(d) ? ' (usually ' + r2(num(d.planned)) + ')' : ''}`).join(', ');
     const part = s.no.length ? ` – 🔴 ${noLabel(s).what.toLowerCase()} (${noLabel(s).why})` : '';
     return `${n}. ${c.name}${where ? ' (' + where + ')' : ''}: ${items}${part}`;
   });
@@ -871,7 +877,7 @@ async function routePdf(boyId, date) {
     const c = s.c, where = c.address && c.area && c.address.includes(c.area) ? c.address : [c.address, c.area].filter(Boolean).join(', ');
     if (!s.give.length) return { no: true, row: ['X', c.name, where, '-', noWhat(s) + ' - ' + why(s)] };
     n++;
-    return { no: false, part: s.no.length > 0, row: [String(n), c.name, where, s.give.map(d => prodName(d.productId) + ' x ' + r2(num(d.packets)) + (extraOf(d) ? ' (+' + r2(extraOf(d)) + ' extra)' : '')).join('\n'), s.no.length ? noWhat(s).toLowerCase() + ' (' + why(s) + ')' : ''] };
+    return { no: false, part: s.no.length > 0, row: [String(n), c.name, where, s.give.map(d => prodName(d.productId) + ' x ' + r2(num(d.packets)) + (extraOf(d) ? ' (+' + r2(extraOf(d)) + ' extra)' : '') + (lessOf(d) ? ' (usually ' + r2(num(d.planned)) + ')' : '')).join('\n'), s.no.length ? noWhat(s).toLowerCase() + ' (' + why(s) + ')' : ''] };
   });
   doc.autoTable({ startY: y + 2, head: [['#', 'Customer', 'Address', 'Milk / newspaper', 'Note']], body: body.map(r => r.row),
     theme: 'grid', headStyles: { fillColor: BLUE }, styles: { fontSize: 10, cellPadding: 2, valign: 'middle' },
@@ -928,6 +934,40 @@ async function shareInvoicePdf(cid, m) {
   catch (e) { toast('PDF failed: ' + e.message); return false; }
 }
 
+function qtySheet(id) {
+  const d0 = S.deliveries.find(x => x.id === id); if (!d0) return;
+  const c = cust(d0.customerId) || {}, date = d0.date;
+  const rows = dayRows(date).filter(x => x.customerId === d0.customerId).sort((x, y) => (isPaper(x.productId) - isPaper(y.productId)) || prodName(x.productId).localeCompare(prodName(y.productId)));
+  openSheet(`<h3>${esc(c.name || '')}</h3><p class="muted" style="margin:0 0 8px">${fmtDate(date)} · type how many they take today. Put <b>0</b> if they don't want it.</p>
+    <form id="dqf"><div class="list">${rows.map(x => {
+      const usual = x.planned != null && x.planned !== '' ? num(x.planned) : null, now = x.status === 'Skipped' ? 0 : num(x.packets);
+      return `<div class="item"><div class="t"><b>${isPaper(x.productId) ? '📰 ' : ''}${esc(prodName(x.productId))}</b><small>${usual != null ? 'Usually ' + r2(usual) + ' ' + unitOf(x.productId, usual) : 'Extra'} · ${money(num(x.price))} each</small></div>
+        <input class="qty" type="text" inputmode="numeric" autocomplete="off" data-dq="${esc(x.id)}" value="${now}" aria-label="Quantity of ${esc(prodName(x.productId))}"></div>`;
+    }).join('')}</div>
+    <p class="muted" id="dqSum" style="margin:8px 2px 0"></p>
+    <div class="row" style="margin-top:14px"><button class="btn" type="submit">${syncUrl() ? 'Save & sync' : 'Save'}</button><button class="btn alt" type="button" id="dqNo">Cancel</button></div></form>`);
+  const sum = () => {
+    let tot = 0, usualTot = 0;
+    document.querySelectorAll('[data-dq]').forEach(i => { const x = rows.find(r => r.id === i.dataset.dq); tot += Math.max(0, num(i.value)) * num(x.price); usualTot += (x.planned != null && x.planned !== '' ? num(x.planned) : num(x.packets)) * num(x.price); });
+    $('#dqSum').textContent = 'Today: ' + money(tot) + (r2(tot) !== r2(usualTot) ? ' (usually ' + money(usualTot) + ')' : '');
+  };
+  document.querySelectorAll('[data-dq]').forEach(i => { i.oninput = sum; i.onfocus = () => i.select(); });
+  sum();
+  $('#dqNo').onclick = closeSheet;
+  $('#dqf').onsubmit = e => {
+    e.preventDefault();
+    for (const i of document.querySelectorAll('[data-dq]')) {
+      const x = rows.find(r => r.id === i.dataset.dq); if (!x || i.value.trim() === '') continue;
+      const q = Math.max(0, num(i.value));
+      if (q === 0) { x.status = 'Skipped'; if (x.notes !== 'Stopped by customer') x.notes = 'Not today'; }
+      else {
+        x.packets = q; x.amount = r2(q * num(x.price)); x.litres = x.productId ? litresOf(x.productId, q) : q;
+        if (x.status === 'Skipped') { x.status = 'Pending'; if (x.notes === 'Not today') x.notes = ''; }
+      }
+    }
+    touch(date); ver++; closeSheet(); render(); saveSync('Updated ' + (c.name || '') + ' for ' + fmtDate(date));
+  };
+}
 function routeHTML(boyId, date) {
   const b = boy(boyId) || {}, { list, take } = routeData(boyId, date), s = S.settings;
   const day = new Date(date + 'T00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -942,7 +982,7 @@ function routeHTML(boyId, date) {
     const c = st.c, where = c.address && c.area && c.address.includes(c.area) ? c.address : [c.address, c.area].filter(Boolean).join(', ');
     if (!st.give.length) return `<tr class="no"><td>✕</td><td>${esc(c.name)}</td><td>${esc(where)}</td><td>–</td><td>${esc(noWhat(st) + ' – ' + why(st))}</td><td></td></tr>`;
     n++;
-    return `<tr><td>${n}</td><td><b>${esc(c.name)}</b></td><td>${esc(where)}</td><td>${st.give.map(d => esc(prodName(d.productId)) + ' × ' + r2(num(d.packets)) + (extraOf(d) ? ' (+' + r2(extraOf(d)) + ' extra)' : '')).join('<br>')}</td><td class="warn">${st.no.length ? esc(noWhat(st).toLowerCase() + ' (' + why(st) + ')') : ''}</td><td><div class="box"></div></td></tr>`;
+    return `<tr><td>${n}</td><td><b>${esc(c.name)}</b></td><td>${esc(where)}</td><td>${st.give.map(d => esc(prodName(d.productId)) + ' × ' + r2(num(d.packets)) + (extraOf(d) ? ' (+' + r2(extraOf(d)) + ' extra)' : '') + (lessOf(d) ? ' <b style="color:#b3261e">(usually ' + r2(num(d.planned)) + ')</b>' : '')).join('<br>')}</td><td class="warn">${st.no.length ? esc(noWhat(st).toLowerCase() + ' (' + why(st) + ')') : ''}</td><td><div class="box"></div></td></tr>`;
   }).join('');
   return `<div class="rt"><div class="hd"><div><h4>${esc(s.business)}</h4><small>${esc(s.tagline || '')}</small></div>
     <div style="text-align:right"><b>DELIVERY LIST</b><br><b>${esc(b.name || '')}</b><br><small>${esc(day)}</small></div></div>

@@ -273,3 +273,15 @@ The printed sheet has the same tables as the PDF:
 - **An empty Done box** for each house, so the boy can tick it off on paper.
 
 Android's print screen lets you pick a printer, or **Save as PDF**.
+
+## 21. Customer takes fewer packets on a day (version 32)
+
+On the **Delivery** screen, tap the **packet number** (e.g. "2 pkt") on the customer's line. Each brand has its own line. In the window that opens:
+
+- Use **−** / **+**, or tap **0, 1, 2, 3, 4**. It shows the usual amount and whether this is fewer or extra.
+- **0** means they're not taking that brand today. It turns into a red ✕ and isn't billed.
+- Tap **Save**.
+
+Example: a customer usually takes Heritage ×2 and Amul ×2 but takes only 2 packets today. Set Heritage to **2** and Amul to **0**, or 1 each.
+
+Fewer than usual shows in orange as **"1 of 2"**. The route list, PDF and printout show "(usual 2)". Bills charge only what was actually given.
