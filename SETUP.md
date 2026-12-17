@@ -202,3 +202,59 @@ Changes in this version:
 - **Passcode:** restoring always asks for the passcode, which is the same as the secret word (`abcd`).
 - **Start fresh:** if Google Sheets already has data, the app warns you first that starting fresh will replace it.
 - **Delivery screen:** the distribution button now just says **Save**. The line underneath shows how many items aren't checked yet.
+
+## 17. Customer wants to stop milk for some days (version 24)
+
+1. Open **Customers** and tap the customer.
+2. Under **Stop delivery for some days**, tap **⏸ Stop for some days**.
+3. Choose **From** and **To** (the last day without delivery), and choose **Milk and newspapers**, **Milk only** or **Newspapers only**. You can add a reason such as "out of town".
+4. Tap **Save & sync**.
+
+What happens:
+
+- **During the stop:** those days don't appear on the delivery list and aren't billed. Anything already on today's list that wasn't delivered is marked skipped.
+- **Afterwards:** delivery restarts by itself the day after the last day.
+- **Confirm** sends the customer a WhatsApp message with the dates and the restart day.
+- **Restart** ends a stop early, and **Cancel** removes one that hasn't started yet.
+- **Where it shows:**
+  - The Customers list shows **Stopped till dd/mm**.
+  - The Delivery screen lists **⏸ Stopped today: …**.
+  - The Customers sheet has a **Stopped Days** column.
+
+## 18. Route list for delivery boys (version 25)
+
+On the Delivery screen, tap **Send route list**. Each delivery boy's WhatsApp message now has:
+
+1. **Take with you:** packets for each milk type and copies for each newspaper, then the total packets, litres and newspapers.
+2. **🔴 No milk today:** how many houses to skip.
+3. **Deliver to:** every stop in route order. Houses not taking milk that day are marked **🔴 NO MILK** with the name struck through, and the reason: "stopped till 18/12, out of town" for a stop set on the customer page, or "not today" when you pressed ✕. They aren't counted in the totals.
+
+If a customer stops only milk but still takes a newspaper, their line shows the newspaper plus **🔴 no milk**. Tap **Preview message** to check it before sending.
+
+## 19. Sending PDFs on WhatsApp (version 26)
+
+Route lists and bills can now be sent as **PDF tables**.
+
+**Delivery boys:**
+1. On the Delivery screen, tap **Send route list**.
+2. Tap **📄 PDF** next to the delivery boy.
+3. Choose **WhatsApp**, then the delivery boy, and send.
+
+The PDF lists what to take at the top. Below it, every house appears in route order, with no-milk houses as red rows.
+
+**Customers:**
+1. Open a bill and tap **📄 Send PDF**.
+2. Choose **WhatsApp**, then the customer, and send.
+
+The bill PDF shows each milk and newspaper line with quantity, extra, litres and amount, then the service charge, previous due, total due, and the payment details box.
+
+**All bills:** **Bills → Send all bills on WhatsApp** now sends a PDF for each customer in turn.
+
+**Text messages:** **Text** / **WhatsApp text** buttons still send the old text message.
+
+WhatsApp only accepts files through Android's Share menu, so you pick the contact yourself. On a computer, the PDF is downloaded instead.
+
+**Upload these two new files to GitHub** along with index.html and sw.js:
+
+- `jspdf.umd.min.js`
+- `jspdf.plugin.autotable.min.js`
