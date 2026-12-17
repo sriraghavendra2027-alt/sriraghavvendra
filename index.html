@@ -177,7 +177,7 @@ nav button.on svg{background:var(--blue2)}
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbx58t5OQ57saiLuHkglUC_q2IxvFJTgLfySKeBvOjQxKhWcPkdc2iMbQsFRrWU_OIUTOA/exec';
 const SYNC_KEY = 'abcd';
 /* ========================================================================== */
-const APP_VERSION = '29';
+const APP_VERSION = '30';
 const syncUrl = () => SYNC_URL || S.settings.url || '';
 const syncKey = () => SYNC_URL ? SYNC_KEY : (S.settings.key || '');
 
@@ -344,6 +344,7 @@ const lastSupplier = cat => { const l = [...S.purchases].filter(x => !cat || isP
 const pausedOn = (c, date, paper) => (c.pauses || []).some(x => x.from <= date && date <= x.to && (x.what === 'Both' || x.what === (paper ? 'Newspaper' : 'Milk')));
 const pauseNow = c => (c.pauses || []).filter(x => x.to >= today()).sort((a, b) => a.from.localeCompare(b.from))[0];
 const pauseText = x => `${x.what === 'Both' ? 'Milk & newspapers' : x.what === 'Milk' ? 'Milk' : 'Newspapers'} stopped ${fmtDate(x.from)}${x.to !== x.from ? ' – ' + fmtDate(x.to) : ''}`;
+const live = cid => !!IX().c[cid];   // customer still exists
 const planText = c => (c.items || []).map(it => `${prodName(it.productId)} × ${r2(num(it.packets))}`).join(', ');
 
 /* ---------- money calculations (cached per change) ---------- */
@@ -602,12 +603,12 @@ function syncLabel() {
 function home() {
   const t = today(), m = thisMonth();
   genRound(t);
-  const td = dayRows(t);
+  const td = dayRows(t).filter(d => live(d.customerId));
   const done = td.filter(delivered), pend = td.filter(d => d.status === 'Pending');
-  const monthMilkAmt = S.deliveries.filter(d => d.date.startsWith(m) && delivered(d) && !isPaper(d.productId)).reduce((a, d) => a + num(d.amount), 0);
-  const monthPaperAmt = S.deliveries.filter(d => d.date.startsWith(m) && delivered(d) && isPaper(d.productId)).reduce((a, d) => a + num(d.amount), 0);
+  const monthMilkAmt = S.deliveries.filter(d => d.date.startsWith(m) && delivered(d) && live(d.customerId) && !isPaper(d.productId)).reduce((a, d) => a + num(d.amount), 0);
+  const monthPaperAmt = S.deliveries.filter(d => d.date.startsWith(m) && delivered(d) && live(d.customerId) && isPaper(d.productId)).reduce((a, d) => a + num(d.amount), 0);
   const monthSvc = S.customers.reduce((a, c) => a + serviceFor(c.id, m), 0);
-  const monthPaidAmt = S.payments.filter(p => p.date.startsWith(m)).reduce((a, p) => a + num(p.amount), 0);
+  const monthPaidAmt = S.payments.filter(p => p.date.startsWith(m) && live(p.customerId)).reduce((a, p) => a + num(p.amount), 0);
   const dues = S.customers.reduce((a, c) => a + Math.max(0, balance(c.id)), 0);
   const active = S.customers.filter(c => c.active !== false);
   const plan = pp => active.reduce((a, c) => a + (c.items || []).filter(it => isPaper(it.productId) === pp).reduce((x, it) => x + num(it.packets), 0), 0);
@@ -671,7 +672,7 @@ function genRound(date) {
 }
 function deliver() {
   genRound(UI.date);
-  const rows = dayRows(UI.date).filter(d => (!UI.boy || d.boyId === UI.boy) && inRoute(d.customerId) && isPaper(d.productId) === (UI.dcat === 'Newspaper'))
+  const rows = dayRows(UI.date).filter(d => live(d.customerId) && (!UI.boy || d.boyId === UI.boy) && inRoute(d.customerId) && isPaper(d.productId) === (UI.dcat === 'Newspaper'))
     .sort((a, b) => ((cust(a.customerId) || {}).area || '').localeCompare((cust(b.customerId) || {}).area || '') || custName(a.customerId).localeCompare(custName(b.customerId)));
   const done = rows.filter(delivered);
   const byBoy = {};
@@ -957,6 +958,23 @@ function customers() {
     return `<div class="t"><b>${esc(c.name)}</b><small>${esc(c.area || '')}${c.boyId ? ' · ' + esc(boyName(c.boyId)) : ''}<br>${esc(planText(c) || 'No milk set')}${c.svcType && c.svcType !== 'None' ? ' · service ' + money(num(c.svcAmt)) + ' ' + esc(c.svcType.toLowerCase()) : ''}</small></div>
       ${c.active === false ? '<span class="tag no">Paused</span>' : pausedOn(c, today(), false) || pausedOn(c, today(), true) ? `<span class="tag due">Stopped till ${fmtDate(pauseNow(c).to).slice(0, 5)}</span>` : ''}<span class="amt ${bal > 0 ? 'due' : ''}">${money(bal)}</span>`;
   }, 'No customers yet. Tap + to add one.', customerCard);
+  const od = S.deliveries.filter(d => !live(d.customerId)).length, op = S.payments.filter(p => !live(p.customerId)).length, oi = S.invoices.filter(i => !live(i.customerId)).length;
+  if (od || op || oi) {
+    out().insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:12px"><b>Deleted customers still have past records</b>
+      <p class="muted" style="margin:4px 0 10px">${od} deliveries · ${op} payments · ${oi} bills. They are not shown on Home or Delivery, but are kept in Excel and Google Sheets.</p>
+      <button class="btn red" style="width:100%" id="rmOld">Remove them</button></div>`);
+    $('#rmOld').onclick = () => {
+      if (!confirm('Remove ALL past deliveries, payments and bills of deleted customers? This cannot be undone.')) return;
+      const go = () => {
+        for (const d of S.deliveries) if (!live(d.customerId)) touch(d.date);
+        S.deliveries = S.deliveries.filter(d => live(d.customerId));
+        S.payments = S.payments.filter(x => live(x.customerId));
+        S.invoices = S.invoices.filter(x => live(x.customerId));
+        ver++; render(); saveSync('Old records removed');
+      };
+      if (syncUrl()) askPasscode('Remove old records', go); else go();
+    };
+  }
 }
 function customerCard(id) {
   const c = cust(id); if (!c) return;
@@ -1660,7 +1678,7 @@ function checkReminders() {
   if (!s.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
   const now = new Date(), hm = pad(now.getHours()) + ':' + pad(now.getMinutes()), t = today();
   if (hm < s.remind || s.lastRemind === t) return;
-  const td = dayRows(t);
+  const td = dayRows(t).filter(d => live(d.customerId));
   const msgs = [];
   if (!td.length) msgs.push("Today's delivery isn't loaded yet.");
   else if (td.some(d => d.status === 'Pending')) msgs.push(td.filter(d => d.status === 'Pending').length + ' deliveries still pending today.');
