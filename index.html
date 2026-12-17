@@ -177,7 +177,7 @@ nav button.on svg{background:var(--blue2)}
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbx58t5OQ57saiLuHkglUC_q2IxvFJTgLfySKeBvOjQxKhWcPkdc2iMbQsFRrWU_OIUTOA/exec';
 const SYNC_KEY = 'abcd';
 /* ========================================================================== */
-const APP_VERSION = '27';
+const APP_VERSION = '28';
 const syncUrl = () => SYNC_URL || S.settings.url || '';
 const syncKey = () => SYNC_URL ? SYNC_KEY : (S.settings.key || '');
 
@@ -486,6 +486,7 @@ function editForm(t, id, preset) {
   $('#cancel').onclick = closeSheet;
   if (id) $('#del').onclick = () => {
     if (t === 'products' && S.deliveries.some(d => d.productId === id)) { toast('This milk type has deliveries – set Available to No instead'); return; }
+    if (t === 'customers') return deleteCustomer(id);
     if (confirm('Delete this ' + def.one.toLowerCase() + '?')) { if (t === 'deliveries') { touch(old.date); if (old.planned != null) (S.removed = S.removed || []).push(old.date + '|' + old.customerId + '|' + old.productId); } S[t] = S[t].filter(r => r.id !== id); ver++; closeSheet(); render(); saveSync('Deleted'); }
   };
   $('#frm').onsubmit = e => {
@@ -974,6 +975,31 @@ function customerCard(id) {
     for (const d of S.deliveries) if (d.customerId === id && d.date >= restartFrom && d.status === 'Skipped' && d.notes === 'Stopped by customer') { d.status = 'Pending'; d.notes = ''; touch(d.date); }
     ver++; customerCard(id); saveSync('Delivery restarted for ' + c.name);
   });
+}
+function deleteCustomer(id) {
+  const c = cust(id); if (!c) return;
+  const bal = balance(id);
+  const nDel = S.deliveries.filter(d => d.customerId === id && d.status === 'Delivered').length;
+  const nPay = S.payments.filter(p => p.customerId === id).length;
+  openSheet(`<h3>Delete ${esc(c.name)}?</h3>
+    ${bal > 0 ? `<p style="color:var(--bad);font-weight:700;margin:0 0 8px">${esc(c.name)} still owes ${money(bal)}.</p>` : ''}
+    <p class="muted" style="margin-top:0">Has ${nDel} past ${nDel === 1 ? 'delivery' : 'deliveries'} and ${nPay} ${nPay === 1 ? 'payment' : 'payments'}. Anything not yet delivered is removed either way.</p>
+    <button class="btn alt" style="width:100%;margin-top:6px" id="dcKeep">Delete, keep past records</button>
+    <p class="muted" style="margin:4px 2px 10px">Past deliveries, payments and bills stay in totals and Excel.</p>
+    <button class="btn red" style="width:100%" id="dcAll">Delete everything</button>
+    <p class="muted" style="margin:4px 2px 10px">Also removes all their deliveries, payments and bills.</p>
+    <p class="muted">Customer only stopped for a while? Use <b>Edit details → Active: No</b> or <b>Stop for some days</b> instead.</p>
+    <button class="btn alt" style="width:100%" id="dcNo">Cancel</button>`);
+  $('#dcNo').onclick = () => customerCard(id);
+  const go = all => {
+    for (const d of S.deliveries) if (d.customerId === id && (all || d.status !== 'Delivered')) touch(d.date);
+    S.deliveries = S.deliveries.filter(d => d.customerId !== id || (!all && d.status === 'Delivered'));
+    if (all) { S.payments = S.payments.filter(p => p.customerId !== id); S.invoices = S.invoices.filter(i => i.customerId !== id); }
+    S.customers = S.customers.filter(x => x.id !== id);
+    ver++; closeSheet(); render(); saveSync(c.name + ' deleted');
+  };
+  $('#dcKeep').onclick = () => go(false);
+  $('#dcAll').onclick = () => { if (confirm('Delete ' + c.name + ' and ALL their deliveries, payments and bills? This cannot be undone.')) go(true); };
 }
 function stopForm(id) {
   const c = cust(id); if (!c) return;
@@ -1665,6 +1691,7 @@ function load(d) {
   if (!Array.isArray(S.settings.routes)) S.settings.routes = blank().settings.routes;
   S.customers.forEach(c => { if (c.area && !S.settings.routes.includes(c.area)) S.settings.routes.push(c.area); });
   S.invoices = S.invoices.filter(i => i && i.customerId);
+  { const ids = new Set(S.customers.map(c => c.id)); S.deliveries = S.deliveries.filter(x => { if (ids.has(x.customerId) || x.status === 'Delivered') return true; touch(x.date); return false; }); }
   S.meta = Object.assign({ synced: {}, core: '' }, d.meta || {});
   if (S.meta.setupDone === undefined) S.meta.setupDone = true;   // existing phones are already set up
   ver++;
