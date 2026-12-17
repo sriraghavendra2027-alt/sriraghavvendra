@@ -1,4 +1,4 @@
-const CACHE = 'milkbook-v28';
+const CACHE = 'milkbook-v29';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './xlsx.full.min.js', './jspdf.umd.min.js', './jspdf.plugin.autotable.min.js'];
 
 self.addEventListener('install', e => {
@@ -16,10 +16,12 @@ self.addEventListener('fetch', e => {
   const isPage = e.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/') || url.pathname.endsWith('sw.js') || url.pathname.endsWith('manifest.json');
   if (isPage) {
     // App page: always try the newest version first, fall back to the saved copy when offline
-    e.respondWith(fetch(new Request(e.request, { cache: 'no-store' })).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+    const fresh = new URL(e.request.url); fresh.searchParams.set('fresh', Date.now());
+    e.respondWith(fetch(fresh.href, { cache: 'no-store', credentials: 'same-origin' }).then(res => {
+      const key = url.origin + url.pathname;                    // one saved copy per file, without the query
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
       return res;
-    }).catch(() => caches.match(e.request).then(hit => hit || caches.match('./index.html'))));
+    }).catch(() => caches.match(url.origin + url.pathname).then(hit => hit || caches.match('./index.html'))));
     return;
   }
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {

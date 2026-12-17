@@ -177,7 +177,7 @@ nav button.on svg{background:var(--blue2)}
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbx58t5OQ57saiLuHkglUC_q2IxvFJTgLfySKeBvOjQxKhWcPkdc2iMbQsFRrWU_OIUTOA/exec';
 const SYNC_KEY = 'abcd';
 /* ========================================================================== */
-const APP_VERSION = '28';
+const APP_VERSION = '29';
 const syncUrl = () => SYNC_URL || S.settings.url || '';
 const syncKey = () => SYNC_URL ? SYNC_KEY : (S.settings.key || '');
 
@@ -573,6 +573,25 @@ function welcome() {
     if (hasData && !confirm('Google Sheets already has saved data. Starting fresh will REPLACE it with this empty phone at the next sync. Continue?')) return;
     askPasscode('Start fresh', () => { S.meta.setupDone = true; persist(); closeSheet(); render(); toast('Ready – add your customers to begin'); });
   };
+}
+/* new version check: reads APP_VERSION from the published index.html */
+let updShown = false;
+async function checkUpdate() {
+  if (!location.protocol.startsWith('http') || !navigator.onLine || updShown) return;
+  try {
+    const t = await (await fetch('index.html?check=' + Date.now(), { cache: 'no-store' })).text();
+    const m = t.match(/APP_VERSION = '(\d+)'/);
+    if (m && +m[1] > +APP_VERSION) {
+      updShown = true;
+      document.body.insertAdjacentHTML('beforeend', `<div id="updBar" style="position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:25;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 20px rgba(0,0,0,.3)">
+        <span style="flex:1">New version ${m[1]} is ready</span><button class="btn sm" id="updGo" style="flex:none">Update now</button></div>`);
+      $('#updGo').onclick = async () => {
+        $('#updGo').textContent = 'Updating…'; clearTimeout(saveT); persistAll();
+        try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) {}
+        location.reload();
+      };
+    }
+  } catch (e) {}
 }
 function syncLabel() {
   const s = S.settings;
@@ -1709,13 +1728,14 @@ function load(d) {
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
   render();
   if (!S.meta.setupDone && syncUrl()) setTimeout(welcome, 400);
+  setTimeout(checkUpdate, 2500);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     const hadSW = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('sw.js?v=' + APP_VERSION, { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !window._reloaded) { window._reloaded = true; location.reload(); } });
   }
   checkReminders(); setInterval(checkReminders, 60000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkReminders(); else { clearTimeout(saveT); persistAll(); if (dirty && syncUrl()) pushSync(true); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkReminders(); if (!$('#sheet').classList.contains('open')) render(); checkUpdate(); } else { clearTimeout(saveT); persistAll(); if (dirty && syncUrl()) pushSync(true); } });
 })();
 }
 </script>
