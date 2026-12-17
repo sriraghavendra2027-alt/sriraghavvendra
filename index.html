@@ -160,6 +160,11 @@ nav button.on svg{background:var(--blue2)}
 .tile small{margin-top:6px}
 .sheet .in{border-radius:22px 22px 0 0}
 .datebox,.datenav .nb{border-radius:14px}
+.micfab{position:fixed;left:18px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:6;width:58px;height:58px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:26px;box-shadow:0 6px 16px rgba(0,0,0,.22)}
+.askmic{flex:none;width:54px;height:50px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-size:22px}
+.askmic.on{background:#d93025;animation:askp 1.2s infinite}
+@keyframes askp{0%{box-shadow:0 0 0 0 rgba(217,48,37,.5)}70%{box-shadow:0 0 0 14px rgba(217,48,37,0)}100%{box-shadow:0 0 0 0 rgba(217,48,37,0)}}
+main{padding-bottom:96px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -171,6 +176,7 @@ nav button.on svg{background:var(--blue2)}
 </header>
 <main id="main"><p class="muted">Loading…</p></main>
 <button class="fab hide" id="fab" aria-label="Add">+</button>
+<button class="micfab" id="micFab" aria-label="Ask by voice">🎤</button>
 <nav id="nav">
   <button data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
   <button data-v="deliver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>Delivery</button>
@@ -191,7 +197,7 @@ nav button.on svg{background:var(--blue2)}
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbx58t5OQ57saiLuHkglUC_q2IxvFJTgLfySKeBvOjQxKhWcPkdc2iMbQsFRrWU_OIUTOA/exec';
 const SYNC_KEY = 'abcd';
 /* ========================================================================== */
-const APP_VERSION = '39';
+const APP_VERSION = '40';
 const syncUrl = () => SYNC_URL || S.settings.url || '';
 const syncKey = () => SYNC_URL ? SYNC_KEY : (S.settings.key || '');
 
@@ -546,6 +552,7 @@ function editForm(t, id, preset) {
 let view = 'home', stack = [];
 const UI = { pcat: 'Milk', mtab: 'milk', dcat: 'Milk', ptab: 'day', pdate: today(), pmonth: thisMonth(), date: today(), boy: '', route: '', month: thisMonth(), q: {}, from: today() };
 function go(v, push) { if (push) stack.push(view); else stack = []; view = v; window.scrollTo(0, 0); render(); }
+$('#micFab').onclick = () => askSheet(true);
 $('#back').onclick = () => { view = stack.pop() || 'home'; render(); };
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
 
@@ -1821,6 +1828,320 @@ function checkReminders() {
 }
 
 /* ---------- sample data ---------- */
+/* ---------- 🎤 Ask: voice or typed questions and commands (English + Telugu) ---------- */
+const TE_WORDS = [   // Telugu (script and spoken-in-English spellings) -> English keyword
+  [/పాలు|పాల|\bpaalu\b|\bpalu\b|\bpala\b/g, ' milk '], [/పేపర్|పేపరు|పత్రిక|\bpaperu\b/g, ' paper '],
+  [/ఆపేయండి|ఆపేయ్|ఆపండి|ఆపు|వద్దు|\baapu\b|\bapu\b|\bapandi\b|\baapandi\b|\bvaddu\b|\bapeyi\b|\baapeyi\b/g, ' stop '],
+  [/మళ్ళీ మొదలు|మళ్లీ మొదలు|మొదలు పెట్టు|మళ్ళీ|మళ్లీ|\bmalli\b|\bmodalu\b/g, ' restart '],
+  [/కట్టలేదు|ఇవ్వలేదు|\bkattaledu\b|\bivvaledu\b/g, ' unpaid '],
+  [/కట్టారు|కట్టాడు|కట్టింది|కట్టారా|ఇచ్చారు|ఇచ్చాడు|ఇచ్చింది|\bkattaru\b|\bkattadu\b|\bkattindi\b|\bichharu\b|\bicharu\b|\bichadu\b|\bichindi\b/g, ' paid '],
+  [/బాకీ|బకాయి|\bbaaki\b|\bbaki\b|\bbakaayi\b/g, ' due '], [/ఎంత|\bentha\b|\benta\b/g, ' how much '], [/ఎన్ని|\benni\b/g, ' how many '],
+  [/మొత్తం|\bmottam\b/g, ' total '], [/ఎవరు|\bevaru\b/g, ' who '],
+  [/ఈ రోజు|ఈరోజు|ఇవాళ|\beeroju\b|\bivala\b|\bivvala\b|\biroju\b/g, ' today '], [/ఎల్లుండి|\bellundi\b/g, ' dayaftertomorrow '], [/రేపు|\brepu\b/g, ' tomorrow '],
+  [/పోయిన నెల|గత నెల|\bpoyina nela\b/g, ' last month '], [/ఈ నెల|\bee nela\b/g, ' this month '], [/నెల|\bnela\b/g, ' month '],
+  [/రోజులు|రోజుల|రోజు|\brojulu\b|\broju\b/g, ' days '], [/వరకు|వరకూ|\bvaraku\b/g, ' till '],
+  [/ఫోన్|నంబర్|నెంబర్|నంబరు/g, ' phone '], [/బిల్లు|బిల్/g, ' bill '], [/చూపించు|చూపు|తెరువు|\bchupinchu\b|\bchoopinchu\b/g, ' show '],
+  [/తీసుకుంటారు|తీసుకుంటాడు|తీసుకుంటుంది|\bteesukuntaru\b|\btisukuntaru\b/g, ' takes '], [/ప్యాకెట్లు|ప్యాకెట్|\bpacketlu\b/g, ' packets '],
+  [/డబ్బులు|వసూలు|\bvasoolu\b/g, ' collected '], [/కస్టమర్లు|కస్టమర్/g, ' customers '], [/రూపాయలు|రూపాయి/g, ' rupees '],
+  [/సోమవారం/g, ' monday '], [/మంగళవారం/g, ' tuesday '], [/బుధవారం/g, ' wednesday '], [/గురువారం/g, ' thursday '], [/శుక్రవారం/g, ' friday '], [/శనివారం/g, ' saturday '], [/ఆదివారం/g, ' sunday '],
+  [/ఒకటి|\bokati\b/g, ' 1 '], [/రెండు|\brendu\b/g, ' 2 '], [/మూడు|\bmoodu\b|\bmudu\b/g, ' 3 '], [/నాలుగు|\bnaalugu\b|\bnalugu\b/g, ' 4 '], [/ఐదు|అయిదు|\baidu\b/g, ' 5 '],
+  [/ఆరు|\baaru\b/g, ' 6 '], [/ఏడు|\bedu\b/g, ' 7 '], [/ఎనిమిది|\benimidi\b/g, ' 8 '], [/తొమ్మిది|\btommidi\b/g, ' 9 '], [/పది|\bpadi\b/g, ' 10 ']
+];
+const TE_V = { 'అ': 'a', 'ఆ': 'aa', 'ఇ': 'i', 'ఈ': 'ee', 'ఉ': 'u', 'ఊ': 'oo', 'ఋ': 'ru', 'ఎ': 'e', 'ఏ': 'e', 'ఐ': 'ai', 'ఒ': 'o', 'ఓ': 'o', 'ఔ': 'au' };
+const TE_C = { 'క': 'k', 'ఖ': 'kh', 'గ': 'g', 'ఘ': 'gh', 'ఙ': 'n', 'చ': 'ch', 'ఛ': 'chh', 'జ': 'j', 'ఝ': 'jh', 'ఞ': 'n', 'ట': 't', 'ఠ': 'th', 'డ': 'd', 'ఢ': 'dh', 'ణ': 'n', 'త': 't', 'థ': 'th', 'ద': 'd', 'ధ': 'dh', 'న': 'n',
+  'ప': 'p', 'ఫ': 'ph', 'బ': 'b', 'భ': 'bh', 'మ': 'm', 'య': 'y', 'ర': 'r', 'ఱ': 'r', 'ల': 'l', 'ళ': 'l', 'వ': 'v', 'శ': 'sh', 'ష': 'sh', 'స': 's', 'హ': 'h' };
+const TE_S = { 'ా': 'aa', 'ి': 'i', 'ీ': 'ee', 'ు': 'u', 'ూ': 'oo', 'ృ': 'ru', 'ె': 'e', 'ే': 'e', 'ై': 'ai', 'ొ': 'o', 'ో': 'o', 'ౌ': 'au' };
+function teLatin(s) {
+  let o = '';
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i], nx = s[i + 1];
+    if (TE_C[ch]) { o += TE_C[ch]; if (nx === '్') i++; else if (TE_S[nx]) { o += TE_S[nx]; i++; } else o += 'a'; }
+    else if (TE_V[ch]) o += TE_V[ch];
+    else if (ch === 'ం') o += 'n';
+    else if (ch === 'ః') o += 'h';
+    else if (TE_S[ch] || ch === '్' || ch === '\u200c') continue;
+    else o += ch;
+  }
+  return o;
+}
+const phon = w => String(w).toLowerCase().replace(/[^a-z]/g, '').replace(/ph/g, 'f').replace(/([kgcjtdpb])h/g, '$1').replace(/sh/g, 's').replace(/w/g, 'v').replace(/z/g, 'j')
+  .replace(/ee|ea|ie/g, 'i').replace(/oo|ou/g, 'u').replace(/y$/, 'i').replace(/(.)\1+/g, '$1');
+function simW(a, b) {
+  if (a === b) return 1; if (!a || !b) return 0;
+  const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return 1 - d[m][n] / Math.max(m, n);
+}
+const ASK_STOP = new Set(('how much many does do did is are was the a an for of to me show open tell what whats who whom has have had my on in at today tomorrow yesterday dayaftertomorrow this last month ' +
+  'milk paper papers newspaper newspapers stop pause restart resume start again continue paid pay payment payments due owe owes balance pending unpaid total phone number mobile contact call bill bills invoice ' +
+  'send all route list lists days day till until upto from packet packets pkt take takes taking give gives giving no not nothing only and or with please garu gaaru ki ku ni nu ka sir madam rupees rs collected ' +
+  'customers customer delivery deliveries deliver home more settings purchases purchase today\'s stopped skipped sold monday tuesday wednesday thursday friday saturday sunday ' +
+  'january february march april may june july august september october november december is it any whose they he she one by of off sent hasnt havent didnt dont doesnt yet so far now hours').split(' '));
+function askNorm(raw) {
+  let t = ' ' + String(raw || '').toLowerCase().replace(/[’']/g, '') + ' ';
+  for (const [re, w] of TE_WORDS) t = t.replace(re, w);
+  t = t.replace(/[\u0C00-\u0C7F\u200c]+/g, w => teLatin(w));
+  const nums = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, half: 0.5 };
+  t = t.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)\s+thousand(\s+(one|two|three|four|five|six|seven|eight|nine)\s+hundred)?\b/g, (m, a, _b, c) => ' ' + (nums[a] * 1000 + (c ? nums[c] * 100 : 0)) + ' ');
+  t = t.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)\s+hundred\b/g, (m, a) => ' ' + nums[a] * 100 + ' ');
+  t = t.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|half)\b/g, m => ' ' + nums[m] + ' ');
+  t = t.replace(/(\d),(\d{2,3})/g, '$1$2').replace(/₹\s*/g, ' rupees ');
+  t = t.replace(/(\d)(?!(?:st|nd|rd|th)\b)([a-z])/g, '$1 $2');
+  return t.replace(/[^\w\s.-]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+const hasW = (t, ...ws) => ws.some(w => new RegExp('\\b' + w + '\\b').test(t));
+function matchPeople(t, list, nameOf) {
+  const words = t.split(' ').filter(w => w.length > 1 && !ASK_STOP.has(w) && !/^\d/.test(w));
+  const qk = words.map(w => [phon(w), phon(w.replace(/(gaaru|garu|ki|ku|ni|nu|ka)$/, ''))]);
+  let best = 0, hits = [];
+  for (const x of list) {
+    const parts = String(nameOf(x) || '').toLowerCase().split(/[^a-z\u0C00-\u0C7F]+/).filter(Boolean).map(p => phon(/[\u0C00-\u0C7F]/.test(p) ? teLatin(p) : p)).filter(p => p.length > 1);
+    if (!parts.length) continue;
+    let sc = 0;
+    for (const p of parts) { let b = 0; for (const [a, a2] of qk) { const s = Math.max(simW(a, p), simW(a2, p)); if (s > b) b = s; } if (b >= (p.length <= 3 ? 0.99 : 0.75)) sc += b; }
+    if (sc > best + 0.01) { best = sc; hits = [x]; } else if (sc > 0 && Math.abs(sc - best) <= 0.01) hits.push(x);
+  }
+  return best ? hits : [];
+}
+const findCust = t => matchPeople(t, S.customers.filter(c => c.active !== false), c => c.name);
+const findBoy = t => matchPeople(t, S.boys.filter(b => b.active !== false), b => b.name);
+const findRoute = t => matchPeople(t, (S.settings.routes || []).map(r => ({ r })), x => x.r.replace(/\(.*?\)/g, '')).map(x => x.r);
+const addDays = (d, n) => ymd(new Date(new Date(d + 'T00:00').getTime() + n * 86400000));
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+function askDate(s) {         // one date word or phrase -> yyyy-mm-dd
+  const T = today();
+  if (/\bdayaftertomorrow\b|day after tomorrow/.test(s)) return addDays(T, 2);
+  if (/\btomorrow\b/.test(s)) return addDays(T, 1);
+  if (/\btoday\b/.test(s)) return T;
+  const wd = DAYS.findIndex(d => s.includes(d));
+  if (wd >= 0) { let n = (wd - new Date(T + 'T00:00').getDay() + 7) % 7; if (!n) n = 7; return addDays(T, n); }
+  const dm = s.match(/\b(\d{1,2})(st|nd|rd|th)?\b/), mi = MONTHS.findIndex(mm => s.includes(mm) || s.includes(mm.slice(0, 3) + ' '));
+  if (dm && +dm[1] >= 1 && +dm[1] <= 31) {
+    const now = new Date(T + 'T00:00'); let y = now.getFullYear(), mo = mi >= 0 ? mi : now.getMonth();
+    let d = new Date(y, mo, +dm[1]); if (ymd(d) < T) d = mi >= 0 ? new Date(y + 1, mo, +dm[1]) : new Date(y, mo + 1, +dm[1]);
+    return ymd(d);
+  }
+  return '';
+}
+function askRange(t) {         // for stop commands
+  const T = today(), tm = addDays(T, 1);
+  let from = /\b(from today|today)\b/.test(t) && !/\btill today\b/.test(t) ? T : tm, to = '';
+  const fm = t.match(/\bfrom (.+?)(?= till| until| upto| for |$)/); if (fm && !/^today/.test(fm[1])) { const d = askDate(fm[1]); if (d) from = d; }
+  const nd = t.match(/\b(\d+)\s*(days?|weeks?)\b/); if (nd) to = addDays(from, +nd[1] * (/week/.test(nd[2]) ? 7 : 1) - 1);
+  const tl = t.match(/\b(?:till|until|upto|up to|to) (.+)$/) || t.match(/(.+?) till\b/);
+  if (tl) { const d = askDate(tl[1].replace(/\bfrom .*/, '')); if (d) to = d; }
+  if (!to && /\btomorrow\b/.test(t) && from === tm) to = tm;
+  if (!to && /\btoday\b/.test(t) && from === T) to = T;
+  if (!to) to = from;
+  if (to < from) to = from;
+  return { from, to };
+}
+function askAmount(t) {
+  const ns = [...t.matchAll(/\b(\d+(?:\.\d+)?)\b(?!\s*(?:st|nd|rd|th|days?|weeks?|packets?|pkt))/g)].map(m => +m[1]).filter(n => n > 0);
+  const rp = t.match(/\b(\d+(?:\.\d+)?)\s*rupees\b/) || t.match(/\brupees\s*(\d+(?:\.\d+)?)\b/);
+  return rp ? +rp[1] : ns.length ? Math.max(...ns) : 0;
+}
+const askMonth = t => /\blast month\b|\bprevious month\b/.test(t) ? ymd(new Date(new Date(thisMonth() + '-01T00:00').getTime() - 86400000)).slice(0, 7) : (() => { const mi = MONTHS.findIndex(m => t.includes(m)); if (mi < 0) return thisMonth(); const y = +thisMonth().slice(0, 4); const m = y + '-' + pad(mi + 1); return m > thisMonth() ? (y - 1) + '-' + pad(mi + 1) : m; })();
+
+/* answer building */
+let askActs = [];
+const aBtn = (label, fn, cls = 'alt') => { askActs.push(fn); return `<button class="btn ${cls} sm" style="flex:none" data-aa="${askActs.length - 1}">${esc(label)}</button>`; };
+const aLink = (label, href, cls = 'alt') => `<a class="btn ${cls} sm" style="flex:none" target="_blank" rel="noopener" href="${esc(href)}">${esc(label)}</a>`;
+const aCard = (title, body, btns = '') => `<div class="card" style="margin:0 0 10px;padding:12px"><b style="font-size:17px">${title}</b>${body ? `<div style="margin-top:6px;line-height:1.5">${body}</div>` : ''}${btns ? `<div class="row" style="margin-top:10px;gap:8px">${btns}</div>` : ''}</div>`;
+const aList = rows => `<div class="list" style="margin-top:8px">${rows.join('')}</div>`;
+const aRow = (l, r, extra = '') => `<div class="item"><div class="t"><b>${l}</b>${extra ? `<small>${extra}</small>` : ''}</div><span>${r}</span></div>`;
+const pick = (list, fn, what) => aCard('Which ' + what + '?', '', list.slice(0, 8).map(x => aBtn(x.name, () => fn(x))).join(''));
+const later = fn => () => { closeSheet(); setTimeout(fn, 60); };
+function custBtns(c) {
+  return aBtn('Open', later(() => customerCard(c.id))) + aBtn('Bill', later(() => invoiceSheet(c.id, thisMonth()))) + (c.phone ? aLink('Call', 'tel:' + c.phone) + aLink('WhatsApp', 'https://wa.me/' + phoneIntl(c.phone), 'wa') : '');
+}
+function dueCard(c, m) {
+  const b = monthBill(c.id, m);
+  const parts = [`${monthName(m)} so far: ${money(b.milk + b.paper + b.service)}`];
+  if (b.prev > 0) parts.push(`Previous due: ${money(b.prev)}`); else if (b.prev < 0) parts.push(`Advance: − ${money(-b.prev)}`);
+  if (b.paid) parts.push(`Paid this month: − ${money(b.paid)}`);
+  return aCard(`${esc(c.name)} owes ${money(Math.max(0, b.due))}`, parts.map(esc).join('<br>') + (b.due < 0 ? `<br><b>In advance by ${money(-b.due)}</b>` : ''), custBtns(c));
+}
+function todayRowsFor(cid) { genRound(today()); return dayRows(today()).filter(d => d.customerId === cid); }
+
+function askAnswer(raw) {
+  askActs = [];
+  const t = askNorm(raw);
+  if (!t) return aCard('Ask me something', 'Try one of the examples below.');
+  const cs = findCust(t), c = cs.length === 1 ? cs[0] : null, many = cs.length > 1;
+  const m = askMonth(t), T = today();
+  const routeHit = findRoute(t);
+  const route = routeHit.length === 1 ? routeHit[0] : '';
+  const inR = x => !route || x.area === route;
+  const live2 = S.customers.filter(x => x.active !== false);
+  const again = fn => many ? pick(cs, x => { $('#askOut').innerHTML = (fn(x)); bindAsk(); }, 'customer') : null;
+
+  // ---- open screens
+  if (hasW(t, 'send') && hasW(t, 'bills', 'all') && !c) { later(() => { UI.month = m; go('bills'); sendQueue(m); })(); return ''; }
+  if (hasW(t, 'route') && hasW(t, 'list', 'lists', 'send', 'print', 'show')) {
+    const bs = findBoy(t); if (bs.length > 1) return pick(bs, b => { UI.boy = b.id; UI.date = T; later(() => { go('deliver'); routeMessage(); })(); }, 'delivery boy');
+    UI.boy = bs[0] ? bs[0].id : ''; UI.date = T; later(() => { go('deliver'); routeMessage(); })(); return '';
+  }
+  if (hasW(t, 'bill', 'invoice') && (c || many) && !hasW(t, 'due', 'owe', 'owes', 'balance')) {
+    if (many) return pick(cs, x => later(() => invoiceSheet(x.id, m))(), 'customer');
+    later(() => invoiceSheet(c.id, m))(); return '';
+  }
+  const SCR = { home: 'home', delivery: 'deliver', deliveries: 'deliver', deliver: 'deliver', customers: 'customers', bills: 'bills', invoices: 'invoices', more: 'more', settings: 'settings', purchases: 'purchases', purchase: 'purchases', payments: 'payments', distribution: 'distribution', excel: 'data', backup: 'data', log: 'log' };
+  const sw = t.match(/\b(?:open|show|go to|goto)\s+(?:the\s+)?(\w+)/);
+  if (sw && SCR[sw[1]] && !c) { const v = SCR[sw[1]]; later(() => { if (['home', 'deliver', 'customers', 'bills', 'more'].includes(v)) go(v); else { go('more'); go(v, true); } })(); return ''; }
+
+  // ---- commands (they open the right form already filled; you confirm with Save)
+  if (hasW(t, 'restart', 'resume', 'continue') || /\bstart (again|milk|paper)\b/.test(t)) {
+    const run = x => { const p = pauseNow(x); if (!p) return aCard(`${esc(x.name)} is not stopped`, 'Their delivery is running as usual.', custBtns(x)); later(() => customerCard(x.id))(); toast('Tap Restart next to the stop'); return ''; };
+    if (many) return again(run); if (c) return run(c);
+  }
+  if (hasW(t, 'stop', 'pause', 'hold') && (c || many)) {
+    const run = x => {
+      const r = askRange(t), paper = hasW(t, 'paper', 'papers', 'newspaper', 'newspapers'), milk = hasW(t, 'milk');
+      const what = paper && !milk ? 'Newspaper' : milk && !paper ? 'Milk' : 'Both';
+      later(() => { stopForm(x.id); $('#spF').value = r.from; $('#spT').value = r.to; const o = [...$('#spW').options].find(o => o.value === what); if (o) $('#spW').value = what; toast('Check the dates, then Save'); })();
+      return '';
+    };
+    if (many) return again(run); return run(c);
+  }
+  if (hasW(t, 'paid', 'payment', 'received', 'gave') && (c || many) && !hasW(t, 'who', 'unpaid', 'not')) {
+    const run = x => { const amt = askAmount(t); later(() => editForm('payments', null, { customerId: x.id, amount: amt || '' }))(); return ''; };
+    if (many) return again(run); return run(c);
+  }
+  const pk2 = t.match(/\b(\d+(?:\.\d+)?)\s*(packets?|pkt|pockets?)\b/) || (c && hasW(t, 'today') && !hasW(t, 'take', 'takes', 'how', 'what', 'due', 'phone') && t.match(/\b(\d+(?:\.\d+)?)\b(?!\s*(st|nd|rd|th))/));
+  const noWhat = /\bno (milk|paper|papers|newspapers?)\b|\bnothing\b|\b(milk|paper) (no|not|stop)\b|\bdont (want|give)\b/.test(t);
+  if ((c || many) && (pk2 || noWhat) && !hasW(t, 'stop', 'tomorrow', 'till', 'until', 'days')) {
+    const run = x => {
+      const rows = todayRowsFor(x.id); if (!rows.length) return aCard(`${esc(x.name)} has nothing on today's list`, 'They may be stopped today, or have no milk or newspaper set.', custBtns(x));
+      const noMilk = /\bno milk\b|\bmilk (no|not|stop)\b/.test(t) || (/\bnothing\b/.test(t)), noPaper = /\bno (paper|papers|newspapers?)\b|\bpaper (no|not|stop)\b/.test(t) || /\bnothing\b/.test(t) || (noWhat && /\bdont\b/.test(t) && !/milk/.test(t));
+      later(() => {
+        qtySheet(rows[0].id);
+        const ins = [...document.querySelectorAll('[data-dq]')], rowOf = i => rows.find(r => r.id === i.dataset.dq) || S.deliveries.find(r => r.id === i.dataset.dq);
+        if (noMilk || noPaper) ins.forEach(i => { const p = isPaper(rowOf(i).productId); if ((p && noPaper) || (!p && noMilk)) i.value = 0; });
+        if (pk2 && !noMilk) {
+          const n = +pk2[1], milkIns = ins.filter(i => !isPaper(rowOf(i).productId));
+          const named = milkIns.filter(i => matchPeople(t, [{ n: prodName(rowOf(i).productId) }], z => z.n).length);
+          const target = milkIns.length === 1 ? milkIns : named.length === 1 ? named : [];
+          if (target.length) target[0].value = n; else toast('Type the packets for each milk, then Save');
+        }
+        ins.forEach(i => i.dispatchEvent(new Event('input')));
+        if (ins.length) toast('Check, then Save & sync');
+      })();
+      return '';
+    };
+    if (many) return again(run); return run(c);
+  }
+
+  // ---- questions about one customer
+  if (c || many) {
+    const run = x => {
+      if (hasW(t, 'phone', 'number', 'mobile', 'contact', 'call')) return aCard(esc(x.name), x.phone ? `📞 <b>${esc(x.phone)}</b>${x.address ? '<br>' + esc(x.address) : ''}` : 'No phone number saved.', custBtns(x));
+      if (hasW(t, 'take', 'takes', 'taking', 'get', 'gets', 'order', 'plan') || (hasW(t, 'what') && hasW(t, 'today'))) {
+        const rows = hasW(t, 'today') ? todayRowsFor(x.id) : [];
+        const body = rows.length ? rows.map(d => `${esc(prodName(d.productId))}: <b>${d.status === 'Skipped' ? 'not today' : r2(num(d.packets)) + ' ' + unitOf(d.productId, d.packets)}</b>${d.status === 'Delivered' ? ' ✓' : ''}`).join('<br>')
+          : (x.items || []).length ? (x.items || []).map(it => `${esc(prodName(it.productId))}: <b>${r2(num(it.packets))} ${unitOf(it.productId, it.packets)}</b> a day`).join('<br>') : 'Nothing set up yet.';
+        const p = pauseNow(x);
+        return aCard(`${esc(x.name)}${rows.length ? ' – today' : ''}`, body + (p ? `<br><span style="color:var(--red)">⏸ ${esc(pauseText(p))}</span>` : ''), custBtns(x));
+      }
+      return dueCard(x, m);
+    };
+    if (many) return again(run); return run(c);
+  }
+
+  // ---- dues for everyone
+  if (hasW(t, 'unpaid', 'pending', 'owe', 'owes', 'due', 'dues', 'balance') || /\b(not|nt|havent|hasnt|didnt) (paid|pay)\b/.test(t)) {
+    const cur = /\bthis month\b/.test(t);
+    const rows = live2.filter(inR).map(x => { const b = monthBill(x.id, m); return { x, amt: cur ? b.due : r2(b.prev - b.paid) }; }).filter(r => r.amt > 0).sort((a, b) => b.amt - a.amt);
+    const tot = rows.reduce((a, r) => a + r.amt, 0);
+    const head = cur || m !== thisMonth() ? `Due for ${monthName(m)}` : 'Not paid yet (bills before ' + monthName(m).split(' ')[0] + ')';
+    return aCard(`${head}${route ? ' – ' + esc(route) : ''}: ${money(tot)}`, rows.length ? `${rows.length} ${rows.length === 1 ? 'customer' : 'customers'}` + aList(rows.slice(0, 40).map(r => aRow(esc(r.x.name), money(r.amt), esc(r.x.area || '')))) : 'Everyone has paid 🎉',
+      rows.length ? aBtn('Send all bills', later(() => { UI.month = m; go('bills'); sendQueue(m); })) : '');
+  }
+
+  // ---- today
+  if (hasW(t, 'stopped', 'skipped', 'paused') || (hasW(t, 'who') && /\b(no|not|stop)\b/.test(t) && hasW(t, 'today', 'tomorrow'))) {
+    const d = hasW(t, 'tomorrow') ? addDays(T, 1) : T;
+    const st = live2.filter(inR).filter(x => pausedOn(x, d, false) || pausedOn(x, d, true)).map(x => aRow(esc(x.name), '⏸', esc((x.pauses || []).filter(p => p.from <= d && d <= p.to).map(pauseText).join(', '))));
+    const sk = d === T ? dayRows(T).filter(r => r.status === 'Skipped' && r.notes === 'Not today' && live(r.customerId) && inR(cust(r.customerId))).map(r => aRow(esc(custName(r.customerId)), '✕', 'No ' + esc(prodName(r.productId)) + ' today')) : [];
+    return aCard(`Not taking ${d === T ? 'today' : 'tomorrow'}: ${st.length + sk.length}`, st.length + sk.length ? aList([...st, ...sk]) : 'Everyone is taking delivery.');
+  }
+  if (hasW(t, 'today', 'tomorrow') || (hasW(t, 'how') && hasW(t, 'packets'))) {
+    genRound(T);
+    const rows = dayRows(T).filter(r => live(r.customerId) && r.status !== 'Skipped' && inR(cust(r.customerId)));
+    const by = {}; let mp = 0, ml = 0, np = 0, done = 0;
+    for (const r of rows) { const q = num(r.packets); (by[r.productId] = by[r.productId] || 0); by[r.productId] += q; if (isPaper(r.productId)) np += q; else { mp += q; ml += dLitres(r); } if (r.status === 'Delivered') done++; }
+    const ks = Object.keys(by).sort((a, b) => isPaper(a) - isPaper(b) || by[b] - by[a]);
+    const wantPaper = hasW(t, 'paper', 'papers', 'newspaper', 'newspapers'), wantMilk = hasW(t, 'milk');
+    const show = ks.filter(k => wantPaper && !wantMilk ? isPaper(k) : wantMilk && !wantPaper ? !isPaper(k) : true);
+    return aCard(`Today${route ? ' – ' + esc(route) : ''}: ${pk(mp)} milk (${L(ml)})${np ? ` · ${cp(np)}` : ''}`, `${done} of ${rows.length} delivered so far` + aList(show.map(k => aRow(esc(prodName(k)), r2(by[k]) + ' ' + unitOf(k, by[k])))),
+      aBtn('Open delivery', later(() => go('deliver'))) + aBtn('Route lists', later(() => { UI.date = T; go('deliver'); routeMessage(); })));
+  }
+
+  // ---- month totals
+  if (hasW(t, 'month', 'sold', 'collected', 'collection', 'sales', 'income', 'revenue', 'earned') || /\b(january|february|march|april|may|june|july|august|september|october|november|december)\b/.test(t)) {
+    let mp = 0, ml = 0, ma = 0, np = 0, na = 0, sv = 0, paid = 0;
+    for (const x of S.customers) { if (!inR(x)) continue; const a = monthMilk(x.id, m); mp += a.packets; ml += a.litres; ma += a.amount; np += a.copies; na += a.paper; sv += serviceFor(x.id, m); paid += monthPaid(x.id, m); }
+    return aCard(`${monthName(m)}${route ? ' – ' + esc(route) : ''}`, aList([aRow('Milk', money(ma), `${pk(mp)} · ${L(ml)}`), aRow('Newspapers', money(na), cp(np)), aRow('Service charges', money(sv)), aRow('<b>Total billed</b>', `<b>${money(ma + na + sv)}</b>`), aRow('Collected', money(paid))]));
+  }
+
+  // ---- customers on a route / delivery boy
+  if (route || hasW(t, 'customers')) {
+    const bs = findBoy(t), b = bs.length === 1 ? bs[0] : null;
+    const rows = live2.filter(x => (!route || x.area === route) && (!b || x.boyId === b.id)).sort((a, z) => a.name.localeCompare(z.name));
+    return aCard(`${rows.length} ${rows.length === 1 ? 'customer' : 'customers'}${route ? ' on ' + esc(route) : ''}${b ? ' – ' + esc(b.name) : ''}`, aList(rows.slice(0, 60).map(x => aRow(esc(x.name), '', esc(planText(x) || '')))));
+  }
+
+  // ---- search: any word in name, phone, address or route
+  const words = t.split(' ').filter(w => w.length > 2 && !ASK_STOP.has(w));
+  const digits = String(raw).replace(/\D/g, '');
+  const found = live2.filter(x => { const hay = (x.name + ' ' + (x.phone || '') + ' ' + (x.address || '') + ' ' + (x.area || '')).toLowerCase(); return (digits.length >= 3 && (x.phone || '').replace(/\D/g, '').includes(digits)) || words.some(w => hay.includes(w)); });
+  if (found.length) return aCard(`Found ${found.length}`, aList(found.slice(0, 30).map(x => `<div class="item"><div class="t"><b>${esc(x.name)}</b><small>${esc([x.phone, x.address, x.area].filter(Boolean).join(' · '))}</small></div>${aBtn('Open', later(() => customerCard(x.id)))}</div>`)));
+  return aCard('Sorry, I didn\'t understand', `I heard: “${esc(raw)}”.<br>Say a customer's name, or try one of the examples below.`);
+}
+
+const ASK_EX = ['How much does Anil owe?', 'Who hasn\'t paid?', 'How many packets today?', 'Who is stopped today?', 'Lakshmi phone number', 'Milk sold this month',
+  'Stop milk for Anil till Friday', 'Anil paid 1200', 'Priya no milk today', 'Open Anil\'s bill', 'Send all bills', 'అనిల్ బాకీ ఎంత?', 'ఈరోజు ఎన్ని ప్యాకెట్లు?'];
+function bindAsk() { document.querySelectorAll('[data-aa]').forEach(b => b.onclick = () => { const r = askActs[+b.dataset.aa]; if (r) { const h = r(); if (typeof h === 'string' && h && $('#askOut')) { $('#askOut').innerHTML = h; bindAsk(); } } }); }
+function runAsk(q) {
+  q = String(q || '').trim(); if (!q) return;
+  $('#askQ').value = q;
+  let h; try { h = askAnswer(q); } catch (e) { h = aCard('Something went wrong', esc(e.message)); }
+  if (h && $('#askOut')) { $('#askOut').innerHTML = h; bindAsk(); }
+}
+let askRec = null;
+function askListen() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return toast('Voice needs Google Chrome on Android – you can type instead');
+  if (askRec) { try { askRec.stop(); } catch (e) {} return; }
+  const r = new SR(); askRec = r;
+  r.lang = S.settings.voiceLang || 'en-IN'; r.interimResults = true; r.maxAlternatives = 1; r.continuous = false;
+  const mic = $('#askMic'); mic.classList.add('on'); mic.textContent = '■'; $('#askHint').textContent = 'Listening… speak now';
+  let final = '';
+  r.onresult = e => { let s = ''; for (const x of e.results) { s += x[0].transcript; if (x.isFinal) final = s; } $('#askQ').value = s; };
+  r.onerror = e => { $('#askHint').textContent = e.error === 'not-allowed' ? 'Allow the microphone for this app in Chrome settings' : e.error === 'no-speech' ? 'I didn\'t hear anything – tap 🎤 and try again' : e.error === 'network' ? 'Voice needs internet' : 'Voice error: ' + e.error; };
+  r.onend = () => { askRec = null; if (!$('#askMic')) return; mic.classList.remove('on'); mic.textContent = '🎤'; const q = final || $('#askQ').value; if (q.trim()) { $('#askHint').textContent = 'Tap 🎤 to ask again'; runAsk(q); } };
+  try { r.start(); } catch (e) { askRec = null; toast('Could not start the microphone'); }
+}
+function askSheet(listen) {
+  const lang = S.settings.voiceLang || 'en-IN';
+  openSheet(`<div class="row" style="flex-wrap:nowrap;margin-bottom:8px"><h3 style="margin:0;flex:1">Ask</h3>
+      <div class="seg" style="flex:none;margin:0"><button data-vl="en-IN" class="${lang === 'en-IN' ? 'on' : ''}">English</button><button data-vl="te-IN" class="${lang === 'te-IN' ? 'on' : ''}">తెలుగు</button></div></div>
+    <form id="askF" class="row" style="flex-wrap:nowrap;gap:8px"><input id="askQ" type="search" autocomplete="off" placeholder="Ask or search…" style="flex:1"><button type="button" class="askmic" id="askMic" aria-label="Speak">🎤</button></form>
+    <p class="muted" id="askHint" style="margin:6px 2px 10px">Tap 🎤 and speak, or type and press Enter.</p>
+    <div id="askOut"></div>
+    <details style="margin-top:4px"><summary class="muted" style="min-height:36px;display:flex;align-items:center">Things you can say</summary>
+      <div class="row" style="gap:6px;margin-top:6px">${ASK_EX.map(x => `<button class="btn alt sm" style="flex:none" data-ex="${esc(x)}">${esc(x)}</button>`).join('')}</div></details>
+    <button class="btn alt" style="width:100%;margin-top:12px" id="askCl">Close</button>`);
+  $('#askF').onsubmit = e => { e.preventDefault(); runAsk($('#askQ').value); $('#askQ').blur(); };
+  $('#askMic').onclick = askListen;
+  $('#askCl').onclick = () => { if (askRec) try { askRec.abort(); } catch (e) {} closeSheet(); };
+  document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => runAsk(b.dataset.ex));
+  document.querySelectorAll('[data-vl]').forEach(b => b.onclick = () => { S.settings.voiceLang = b.dataset.vl; save(); document.querySelectorAll('[data-vl]').forEach(x => x.classList.toggle('on', x === b)); $('#askHint').textContent = b.dataset.vl === 'te-IN' ? 'తెలుగులో మాట్లాడండి – tap 🎤' : 'Speak in English – tap 🎤'; });
+  if (listen) askListen();
+}
+
 function demo() {
   const b1 = { id: uid(), name: 'Ravi', phone: '9876500001', area: 'North colony', active: true, joinDate: today() };
   const b2 = { id: uid(), name: 'Suresh', phone: '9876500002', area: 'Market road', active: true, joinDate: today() };

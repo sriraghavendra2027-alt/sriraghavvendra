@@ -327,3 +327,27 @@ PDF links are no longer used, so the bills don't need Google Drive.
 **All bills:** go to **Bills → Send all bills** and tap **Send bill to (name)**. Press Send in WhatsApp, come back, and the next customer is ready.
 
 **Share PDF file** still sends the PDF itself. You'll have to choose the contact in WhatsApp for this one.
+
+## 26. 🎤 Ask by voice or typing (version 40)
+
+Tap the round **🎤** button at the bottom-left of any screen, speak, and the app answers. You can also type in the box and press Enter. Choose **English** or **తెలుగు** at the top. The app remembers your choice.
+
+**Questions:**
+- **Dues:** "How much does Anil owe?", "Who hasn't paid?", "Who hasn't paid on Villa Greens?", "అనిల్ బాకీ ఎంత?"
+- **Today:** "How many packets today?", "Who is stopped today?", "What does Priya take today?", "ఈరోజు ఎన్ని ప్యాకెట్లు?"
+- **Customers:** "Lakshmi phone number", "What does Priya take?", "Customers on Apilla"
+- **Month totals:** "Milk sold this month", "Last month total", "November total"
+- **Search:** say or type any name, phone number or flat number
+
+**Commands:** these open the right screen already filled in. Nothing changes until you check it and tap **Save**.
+- "Stop milk for Anil till Friday", "Stop Kavitha for 3 days", "అనిల్ కి రేపు పాలు ఆపండి"
+- "Anil paid 1200"
+- "Priya no milk today", "Lakshmi 1 packet today"
+- "Restart Anil"
+- "Open Anil's bill", "Send all bills", "Route list for Ravi", "Open purchases"
+
+**Good to know:**
+- **What you need:** voice needs Google Chrome on Android and internet. The first time, allow the microphone.
+- **Same name twice:** if two customers share a name, the app asks which one you mean.
+- **Telugu:** customer names are matched by sound, so saying "అనిల్" finds "Anil Kumar".
+- **If it doesn't understand:** it shows what it heard, so you can try again or type instead.
