@@ -95,6 +95,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .sheet .in{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
 .sheet h3{margin:0 0 6px;font-size:19px}
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#13213a;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;display:none;max-width:90vw}
+.sheet.open ~ #toast{bottom:auto;top:calc(16px + env(safe-area-inset-top))}
 .inv{background:#fff;color:#111;border-radius:12px;padding:16px;border:1px solid #ddd}
 .inv table{width:100%;border-collapse:collapse;font-size:14px}
 .inv th,.inv td{border-bottom:1px solid #e3e3e3;padding:6px 4px;text-align:right}
@@ -176,7 +177,7 @@ nav button.on svg{background:var(--blue2)}
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbx58t5OQ57saiLuHkglUC_q2IxvFJTgLfySKeBvOjQxKhWcPkdc2iMbQsFRrWU_OIUTOA/exec';
 const SYNC_KEY = 'abcd';
 /* ========================================================================== */
-const APP_VERSION = '20';
+const APP_VERSION = '23';
 const syncUrl = () => SYNC_URL || S.settings.url || '';
 const syncKey = () => SYNC_URL ? SYNC_KEY : (S.settings.key || '');
 
@@ -263,7 +264,7 @@ const blank = () => ({
     theme: 'sky', remind: '06:00', notify: false, url: '', key: '', auto: true, lastSync: '', lastError: '', lastRemind: '' },
   products: ALLPRODUCTS.map(p => Object.assign({}, p)),
   boys: [], customers: [], distribution: [], deliveries: [], payments: [], invoices: [], purchases: [],
-  meta: { synced: {}, core: '' }
+  meta: { synced: {}, core: '', setupDone: false }
 });
 let S = blank();
 let saveT = null, syncT = null, dirty = false, ver = 0;
@@ -553,6 +554,21 @@ function applyTheme() {
   if (document.documentElement.dataset.th !== t) document.documentElement.dataset.th = t === 'classic' ? '' : t;
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = THEMES[t][1];
 }
+function welcome() {
+  if (S.meta.setupDone || !syncUrl()) return;
+  openSheet(`<h3>Welcome to ${esc(S.settings.business || 'Sri Raghavendra')}</h3>
+    <p class="muted" style="margin-top:0">Is this a new phone? Bring back your customers, deliveries, bills and payments from Google Sheets.</p>
+    <button class="btn" style="width:100%;min-height:54px" id="wRestore">Restore from Google Sheets</button>
+    <button class="btn alt" style="width:100%;margin-top:10px" id="wFresh">Start fresh (no old data)</button>
+    <p class="muted">The phone won't sync until you choose, so your Google Sheet stays safe.</p>`);
+  $('#wRestore').onclick = () => { closeSheet(); askPasscode('Restore from Google Sheets', doRestore); };
+  $('#wFresh').onclick = async () => {
+    let hasData = false;
+    try { const ls = await scriptGet('action=parts'); hasData = !!(ls.keys && ls.keys.includes('core')); } catch (e) {}
+    if (hasData && !confirm('Google Sheets already has saved data. Starting fresh will REPLACE it with this empty phone at the next sync. Continue?')) return;
+    askPasscode('Start fresh', () => { S.meta.setupDone = true; persist(); closeSheet(); render(); toast('Ready – add your customers to begin'); });
+  };
+}
 function syncLabel() {
   const s = S.settings;
   $('#sync').textContent = !syncUrl() ? '' : dirty ? '● unsynced' : s.lastSync ? '✓ synced' : '';
@@ -581,6 +597,7 @@ function home() {
       <div class="stat"><b>${money(monthMilkAmt + monthPaperAmt + monthSvc)}</b><span>Billed this month (incl. service)</span></div>
       <div class="stat due"><b>${money(dues)}</b><span>Total dues to collect</span></div>
     </div>
+    ${syncUrl() && !S.meta.setupDone ? `<div class="card" style="border-color:var(--acc)"><h2>Set up this phone</h2><p class="muted" style="margin-top:0">Restore your data from Google Sheets, or start fresh.</p><button class="btn" style="width:100%" id="hSetup">Restore or start fresh</button></div>` : ''}
     <div class="card"><h2>Today's delivery</h2>
       <p class="muted" style="margin-top:0">${active.length} active customers · ${S.boys.filter(b => b.active !== false).length} delivery boys · ${r2(planned)} milk packets${papersPlanned ? ' · ' + cp(papersPlanned) : ''} planned</p>
       <button class="btn" style="width:100%" id="hRound">Start today's delivery</button>
@@ -601,6 +618,7 @@ function home() {
       <div class="item" style="padding:6px 0"><span class="t">Customers with dues</span><span class="amt due">${S.customers.filter(c => balance(c.id) > 0).length}</span></div>
     </div>
     ${!S.customers.length ? `<div class="card"><h2>Getting started</h2><p class="muted">1. Check milk and newspaper prices, routes and delivery boys (More → Manage lists).<br>2. Each morning record milk and newspapers bought (More → Purchases).<br>3. Add customers with their milk, newspapers and service charge.<br>4. Each day open Delivery – the list is ready – and tick off.<br>5. Bills are worked out for you at month end.</p></div>` : ''}`;
+  if ($('#hSetup')) $('#hSetup').onclick = welcome;
   $('#hRound').onclick = () => { UI.date = t; go('deliver'); };
   $('#hPay').onclick = () => editForm('payments');
   $('#hCust').onclick = () => editForm('customers');
@@ -667,8 +685,8 @@ function deliver() {
         <button class="st ${d.status === 'Skipped' ? 'no' : ''}" data-s="Skipped" data-id="${esc(d.id)}" aria-label="Skipped">✕</button>
       </div>`;
     }).join('')}</div>
-    <button class="btn" style="width:100%;margin-top:12px;min-height:54px" id="toDist">Save to distribution${pending ? ` (${pending} not checked yet)` : ' ✓'}</button>
-    <p class="muted" style="margin:6px 2px 0">${distSaved ? 'Saved for ' + fmtDate(UI.date) + '. Tap again after more checks to update.' : 'Saves the milk and newspapers each delivery boy delivered (✓) today.'}</p>` : `<div class="card muted">${UI.date > today() ? 'This date is in the future – the list fills in automatically on the day.' : `No ${UI.dcat === 'Newspaper' ? 'newspaper' : 'milk'} customers for this date${UI.route || UI.boy ? ' with these filters' : ''}.`}</div>`}
+    <button class="btn" style="width:100%;margin-top:12px;min-height:54px" id="toDist">Save</button>
+    <p class="muted" style="margin:6px 2px 0">${pending ? pending + ' not checked yet · ' : ''}${distSaved ? 'Saved for ' + fmtDate(UI.date) + '. Tap Save again after more checks.' : 'Saves what each delivery boy delivered (✓) to distribution.'}</p>` : `<div class="card muted">${UI.date > today() ? 'This date is in the future – the list fills in automatically on the day.' : `No ${UI.dcat === 'Newspaper' ? 'newspaper' : 'milk'} customers for this date${UI.route || UI.boy ? ' with these filters' : ''}.`}</div>`}
     ${rows.length ? `<div class="card" style="margin-top:12px"><h2>Per delivery boy</h2>
       ${Object.keys(byBoy).map(k => `<div class="item" style="padding:6px 0"><span class="t">${esc(boyName(k) || 'Unassigned')}</span><span class="amt">${UI.dcat === 'Newspaper' ? cp(byBoy[k].n) : pk(byBoy[k].p) + ' · ' + L(byBoy[k].l)}</span></div>`).join('') || '<p class="muted">Nothing delivered yet.</p>'}
       <div class="grid2" style="margin-top:10px"><button class="btn wa" id="route">Send route list</button><button class="btn alt" id="extra">+ Extra delivery</button></div></div>` : ''}`;
@@ -1226,6 +1244,7 @@ async function syncLegacy() {             // older Google script (version 3): se
 async function pushSync(silent) {
   const s = S.settings;
   if (!syncUrl()) { if (!silent) toast('Google Sheets sync is not set up'); return false; }
+  if (!S.meta.setupDone) { if (!silent) toast('Restore from Google Sheets or choose Start fresh first'); welcome(); return false; }
   if (!navigator.onLine) { if (!silent) toast('Offline – will sync later'); s.lastError = 'Offline'; return false; }
   if (syncing) { syncAgain = true; return syncDone; }
   syncing = true; $('#sync').textContent = '↻ syncing';
@@ -1250,10 +1269,26 @@ async function saveSync(msg) {
   const ok = await pushSync(true);
   toast(ok ? msg + ' · synced ✓' : msg + ' on phone · sync failed – will retry' + (S.settings.lastError ? ' (' + S.settings.lastError.slice(0, 80) + ')' : ''));
 }
-async function pullSync() {
-  const s = S.settings;
+function askPasscode(title, then) {
+  openSheet(`<h3>${esc(title)}</h3><p class="muted" style="margin-top:0">Enter the passcode to continue.</p>
+    <form id="pcf"><label for="pcIn">Passcode</label><input id="pcIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="row" style="margin-top:14px"><button class="btn" type="submit">Continue</button><button class="btn alt" type="button" id="pcNo">Cancel</button></div></form>`);
+  setTimeout(() => $('#pcIn') && $('#pcIn').focus(), 100);
+  $('#pcNo').onclick = () => { closeSheet(); if (!S.meta.setupDone) welcome(); };
+  $('#pcf').onsubmit = e => {
+    e.preventDefault();
+    if ($('#pcIn').value.trim() !== syncKey()) { toast('Wrong passcode'); $('#pcIn').value = ''; $('#pcIn').focus(); return; }
+    closeSheet(); then();
+  };
+}
+function pullSync() {
   if (!syncUrl()) return toast('Google Sheets sync is not set up');
-  if (!confirm('Replace ALL data on this phone with the copy saved in Google Sheets?')) return;
+  if (S.customers.length && !confirm('Replace ALL data on this phone with the copy saved in Google Sheets?')) return;
+  askPasscode('Restore from Google Sheets', doRestore);
+}
+async function doRestore() {
+  const s = S.settings;
+  toast('Restoring…');
   try {
     let data;
     if (await scriptVersion() >= 4) {
@@ -1280,9 +1315,9 @@ async function pullSync() {
     data.settings = Object.assign({}, data.settings, { url: s.url, key: s.key });
     load(data); fillLitres();
     const by = IX().byDate; for (const d in by) S.meta.synced[d] = hashStr(JSON.stringify(by[d].map(encD)));
-    S.meta.core = coreSig(coreOf());
-    persistAll(); dirty = false; render(); toast('Restored from Google Sheets');
-  } catch (e) { toast('Restore failed: ' + e.message); }
+    S.meta.core = coreSig(coreOf()); S.meta.setupDone = true;
+    persistAll(); dirty = false; render(); toast('Restored from Google Sheets · ' + S.customers.length + ' customers');
+  } catch (e) { toast('Restore failed: ' + e.message); if (!S.meta.setupDone) setTimeout(welcome, 1500); }
 }
 window.addEventListener('online', () => { if (dirty && syncUrl()) pushSync(true); });
 
@@ -1295,11 +1330,11 @@ function data() {
       <label for="xm">Deliveries to include</label><select id="xm"><option value="${thisMonth()}">This month (${monthName(thisMonth())})</option>${[1, 2, 3].map(k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); const m = ymd(d).slice(0, 7); return `<option value="${m}">${monthName(m)}</option>`; }).join('')}<option value="">Everything (large file)</option></select>
       <div class="grid2" style="margin-top:10px"><button class="btn" id="xd">Download Excel</button><button class="btn alt" id="xs">Share to Drive / WhatsApp</button></div></div>
     ${syncUrl() ? `<div class="card"><h2>Google Sheets</h2>
-      <p class="muted" style="margin-top:0">Your data is copied to your Google Sheet automatically after changes.</p>
+      <p class="muted" style="margin-top:0">Your data is copied to your Google Sheet automatically. <b>Restore from Sheets</b> brings it all back onto this phone – use it on a new phone.</p>
       <div class="grid2"><button class="btn" id="ss">Sync now</button><button class="btn alt" id="sp">Restore from Sheets</button></div>
       ${scriptV && scriptV < 4 ? '<p class="muted" style="color:var(--acc)"><b>Update your Google script to version 4</b> for faster syncing – your sheet will slow down as data grows.</p>' : ''}
       <p class="muted">${s.lastSync ? 'Last synced: ' + esc(s.lastSync) : 'Not synced yet.'}${dirty ? ' Changes waiting to sync.' : ''}${s.lastError && dirty ? '<br>Last error: ' + esc(s.lastError) : ''}</p></div>` : ''}
-    <div class="card"><h2>Backup file</h2><p class="muted" style="margin-top:0">Full backup you can keep in Drive and restore later.</p>
+    <div class="card"><h2>Backup file</h2><p class="muted" style="margin-top:0"><b>Save backup</b> downloads one file with all your data – keep it in Google Drive or WhatsApp. <b>Restore backup</b> loads that file back onto the phone.</p>
       <div class="grid2"><button class="btn alt" id="bd">Save backup</button><label class="btn alt" style="margin:0;color:var(--ink)">Restore backup<input type="file" id="br" accept=".json,application/json" class="hide"></label></div></div>`;
   $('#xd').onclick = () => exportExcel(false, $('#xm').value);
   $('#xs').onclick = () => exportExcel(true, $('#xm').value);
@@ -1307,7 +1342,17 @@ function data() {
   $('#bd').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = 'SriRaghavendra_backup_' + today() + '.json'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); };
   $('#br').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
-    f.text().then(t => { const d = JSON.parse(t); if (!d.customers) throw 0; if (!confirm('Replace all data on this phone with this backup?')) return; load(d); render(); saveSync('Backup restored'); }).catch(() => toast('Not a valid backup file'));
+    e.target.value = '';
+    f.text().then(t => {
+      const d = JSON.parse(t); if (!d.customers) throw 0;
+      if (S.customers.length && !confirm('Replace all data on this phone with this backup file?')) return;
+      const go = () => {
+        const keep = { url: S.settings.url, key: S.settings.key };
+        d.settings = Object.assign({}, d.settings, keep); d.meta = { synced: {}, core: '', setupDone: true };
+        load(d); fillLitres(); S.meta.setupDone = true; persistAll(); render(); saveSync('Backup restored · ' + S.customers.length + ' customers');
+      };
+      if (syncUrl()) askPasscode('Restore backup file', go); else go();
+    }).catch(() => toast('Not a valid backup file'));
   };
 }
 
@@ -1399,6 +1444,7 @@ function load(d) {
   if (!Array.isArray(S.settings.routes)) S.settings.routes = blank().settings.routes;
   S.customers.forEach(c => { if (c.area && !S.settings.routes.includes(c.area)) S.settings.routes.push(c.area); });
   S.meta = Object.assign({ synced: {}, core: '' }, d.meta || {});
+  if (S.meta.setupDone === undefined) S.meta.setupDone = true;   // existing phones are already set up
   ver++;
 }
 (async () => {
@@ -1413,6 +1459,7 @@ function load(d) {
   else if (all.legacy) { load(all.legacy); fillLitres(); }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
   render();
+  if (!S.meta.setupDone && syncUrl()) setTimeout(welcome, 400);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     const hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});

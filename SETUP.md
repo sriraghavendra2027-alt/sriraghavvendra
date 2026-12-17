@@ -195,3 +195,10 @@ Changes in this version:
 2. Select all the code there, delete it, and paste the new **google-apps-script.gs**.
 3. Line 3 already says `const KEY = 'abcd';` (your secret word). Save.
 4. Go to **Deploy → Manage deployments**, click ✏️, set **Version: New version**, then click **Deploy**. The link stays the same.
+
+## 16. New phone setup and passcode (version 21)
+
+- **New phone or cleared app:** the first time the app opens with no data, it asks you to choose **Restore from Google Sheets** or **Start fresh**. It won't sync until you choose, so an empty phone can never wipe your Google Sheet.
+- **Passcode:** restoring always asks for the passcode, which is the same as the secret word (`abcd`).
+- **Start fresh:** if Google Sheets already has data, the app warns you first that starting fresh will replace it.
+- **Delivery screen:** the distribution button now just says **Save**. The line underneath shows how many items aren't checked yet.

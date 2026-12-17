@@ -1,4 +1,4 @@
-const CACHE = 'milkbook-v20';
+const CACHE = 'milkbook-v23';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './xlsx.full.min.js'];
 
 self.addEventListener('install', e => {
