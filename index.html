@@ -192,7 +192,7 @@ main{padding-bottom:96px}
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbx58t5OQ57saiLuHkglUC_q2IxvFJTgLfySKeBvOjQxKhWcPkdc2iMbQsFRrWU_OIUTOA/exec';
 const SYNC_KEY = 'abcd';
 /* ========================================================================== */
-const APP_VERSION = '44';
+const APP_VERSION = '45';
 const syncUrl = () => SYNC_URL || S.settings.url || '';
 const syncKey = () => SYNC_URL ? SYNC_KEY : (S.settings.key || '');
 
@@ -501,7 +501,8 @@ function contactSearch() {
   const nm = $('#f_name'); if (!nm) return;
   nm.setAttribute('autocomplete', 'off');
   nm.insertAdjacentHTML('afterend', '<div id="cSug" style="display:grid;gap:6px;margin-top:6px"></div>' +
-    (canPickContact() ? '<button type="button" class="btn alt sm" id="cImp" style="margin-top:6px"></button>' : ''));
+    (canPickContact() ? '<button type="button" class="btn alt sm" id="cImp" style="margin-top:6px"></button>'
+      : `<p class="muted" style="margin:6px 0 0;font-size:13px">📇 Contact search isn't available here – ${/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iPhone doesn\'t allow it, so type the name and number.' : /SamsungBrowser|Firefox|OPR|EdgA|MiuiBrowser/.test(navigator.userAgent) ? 'open the app in Google Chrome to use it.' : !/Android/.test(navigator.userAgent) ? 'it works on Android phones in Google Chrome.' : 'update Google Chrome from the Play Store and reopen the app.'}</p>`));
   const box = $('#cSug'), imp = $('#cImp');
   const label = () => { if (!imp) return; const n = savedContacts().length; imp.textContent = n ? `📇 Add more contacts to search (${n} saved)` : '📇 Add contacts to search'; };
   const used = () => new Set(S.customers.map(c => cleanPhone(c.phone)).filter(Boolean));
