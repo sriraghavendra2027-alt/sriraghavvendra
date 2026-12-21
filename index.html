@@ -192,7 +192,7 @@ main{padding-bottom:96px}
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbx58t5OQ57saiLuHkglUC_q2IxvFJTgLfySKeBvOjQxKhWcPkdc2iMbQsFRrWU_OIUTOA/exec';
 const SYNC_KEY = 'abcd';
 /* ========================================================================== */
-const APP_VERSION = '46';
+const APP_VERSION = '47';
 const syncUrl = () => SYNC_URL || S.settings.url || '';
 const syncKey = () => SYNC_URL ? SYNC_KEY : (S.settings.key || '');
 
@@ -522,12 +522,8 @@ async function importContacts() {
 function contactSearch() {
   const nm = $('#f_name'); if (!nm) return;
   nm.setAttribute('autocomplete', 'off');
-  nm.insertAdjacentHTML('afterend', '<div id="cSug" style="display:grid;gap:6px;margin-top:6px"></div>' +
-    '<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">' + (canPickContact() ? '<button type="button" class="btn alt sm" id="cImp"></button>' : '') +
-    '<button type="button" class="btn alt sm" id="cVcf">📂 Import all from contacts file</button><input type="file" id="cVcfIn" accept=".vcf,text/vcard,text/x-vcard" hidden></div>' +
-    '<p class="muted" id="cCount" style="margin:4px 0 0;font-size:13px"></p>');
-  const box = $('#cSug'), imp = $('#cImp');
-  const label = () => { const n = savedContacts().length; if (imp) imp.textContent = n ? '📇 Pick more contacts' : '📇 Pick contacts'; $('#cCount').textContent = n ? n + ' contacts saved for search – type a name above' : 'Add your contacts once, then type a name to see suggestions'; };
+  nm.insertAdjacentHTML('afterend', '<div id="cSug" style="display:grid;gap:6px;margin-top:6px"></div>');
+  const box = $('#cSug');
   const used = () => new Set(S.customers.map(c => cleanPhone(c.phone)).filter(Boolean));
   const show = () => {
     const q = nm.value.trim().toLowerCase(), all = savedContacts();
@@ -539,15 +535,6 @@ function contactSearch() {
     box.onclick = ev => { const b = ev.target.closest('[data-i]'); if (!b) return; const x = hits[+b.dataset.i]; nm.value = x.n; $('#f_phone').value = x.p; box.innerHTML = ''; };
   };
   nm.addEventListener('input', show);
-  label();
-  if (imp) imp.onclick = async () => { await importContacts(); label(); show(); nm.focus(); };
-  $('#cVcf').onclick = () => $('#cVcfIn').click();
-  $('#cVcfIn').onchange = async e => {
-    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    const rows = parseVcf(await f.text());
-    if (!rows.length) { toast('No contacts found in that file – choose a .vcf file'); return; }
-    addContacts(rows); label(); show(); nm.focus();
-  };
 }
 function editForm(t, id, preset) {
   const def = T[t];
@@ -1824,8 +1811,19 @@ function data() {
       <div class="grid2"><button class="btn" id="ss">Sync now</button><button class="btn alt" id="sp">Restore from Sheets</button></div>
       ${scriptV && scriptV < 4 ? '<p class="muted" style="color:var(--acc)"><b>Update your Google script to version 4</b> for faster syncing – your sheet will slow down as data grows.</p>' : ''}
       <p class="muted">${s.lastSync ? 'Last synced: ' + esc(s.lastSync) : 'Not synced yet.'}${dirty ? ' Changes waiting to sync.' : ''}${s.lastError && dirty ? '<br>Last error: ' + esc(s.lastError) : ''}</p></div>` : ''}
+    <div class="card"><h2>Phone contacts</h2>
+      <p class="muted" style="margin-top:0">Add your contacts here once. Then, when you add a new customer, matching names appear as you type the name.</p>
+      <div style="display:grid;gap:8px">${canPickContact() ? '<button class="btn alt" id="cImp">📇 Pick contacts</button>' : ''}
+      <button class="btn alt" id="cVcf">📂 Import all from contacts file (.vcf)</button><input type="file" id="cVcfIn" accept=".vcf,text/vcard,text/x-vcard" hidden></div>
+      <p class="muted" id="cCount" style="margin-bottom:0"></p></div>
     <div class="card"><h2>Backup file</h2><p class="muted" style="margin-top:0"><b>Save backup</b> downloads one file with all your data – keep it in Google Drive or WhatsApp. <b>Restore backup</b> loads that file back onto the phone.</p>
       <div class="grid2"><button class="btn alt" id="bd">Save backup</button><label class="btn alt" style="margin:0;color:var(--ink)">Restore backup<input type="file" id="br" accept=".json,application/json" class="hide"></label></div></div>`;
+  const cLabel = () => { const n = savedContacts().length; $('#cCount').innerHTML = (n ? `<b>${n}</b> contacts saved on this phone.` : 'No contacts saved yet.') + (n ? ' <button class="btn alt sm" id="cClr" style="margin-left:6px">Clear</button>' : '');
+    if ($('#cClr')) $('#cClr').onclick = () => { if (confirm('Remove the saved contacts from this app? Your phone contacts are not touched.')) { localStorage.removeItem(CKEY); cLabel(); } }; };
+  cLabel();
+  if ($('#cImp')) $('#cImp').onclick = async () => { await importContacts(); cLabel(); };
+  $('#cVcf').onclick = () => $('#cVcfIn').click();
+  $('#cVcfIn').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const rows = parseVcf(await f.text()); if (!rows.length) { toast('No contacts found in that file – choose a .vcf file'); return; } addContacts(rows); cLabel(); };
   $('#xd').onclick = () => exportExcel(false, $('#xm').value);
   $('#xs').onclick = () => exportExcel(true, $('#xm').value);
   if ($('#ss')) { $('#ss').onclick = () => pushSync(false); $('#sp').onclick = () => pullSync(); }

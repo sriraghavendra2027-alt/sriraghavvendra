@@ -366,3 +366,9 @@ Android's contact list has no "select all", so the app can also read a contacts 
 **2. Import it.** In the app, tap **+ New customer** → **📂 Import all from contacts file**, and choose the **.vcf** file.
 
 Every name and mobile number is added at once, and nobody is added twice. Then type in **Customer name** to see suggestions. **📇 Pick more contacts** still works for adding a few by hand.
+
+## 29. Where the contacts buttons are now (version 47)
+
+Go to **More → Excel & backup → Phone contacts**. The card has **📇 Pick contacts**, **📂 Import all from contacts file (.vcf)**, the number of contacts saved, and **Clear**.
+
+The New customer form no longer shows these buttons. When you type a name there, matching contacts still appear underneath.
