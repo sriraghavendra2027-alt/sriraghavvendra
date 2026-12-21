@@ -353,3 +353,16 @@ The app saves only those names and mobile numbers, and only on this phone. They 
    - **Cancel:** use it only from today.
 
 From then on, every day's delivery, extra packets and bills for that customer use their special price. If you later change the normal price of a milk type, customers with a special price keep theirs. The customer card and the Excel export show it, for example "Amul Gold Full Cream × 20 @ ₹30".
+
+## 28. Add all your contacts at once (version 46)
+
+Android's contact list has no "select all", so the app can also read a contacts file.
+
+**1. Save your contacts as a file.** In the phone's **Contacts** app:
+- **Samsung:** ☰ menu → **Manage contacts** → **Import or export contacts** → **Export** → choose **Internal storage**.
+- **Google Contacts (most other phones):** **Fix & manage** → **Export to file** → choose the account → **Export**. Save it in **Downloads**.
+- **iPhone:** go to icloud.com/contacts on a computer, select all, choose ⚙️ → **Export vCard**, and send the file to your phone.
+
+**2. Import it.** In the app, tap **+ New customer** → **📂 Import all from contacts file**, and choose the **.vcf** file.
+
+Every name and mobile number is added at once, and nobody is added twice. Then type in **Customer name** to see suggestions. **📇 Pick more contacts** still works for adding a few by hand.
