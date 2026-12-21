@@ -327,3 +327,29 @@ PDF links are no longer used, so the bills don't need Google Drive.
 **All bills:** go to **Bills → Send all bills** and tap **Send bill to (name)**. Press Send in WhatsApp, come back, and the next customer is ready.
 
 **Share PDF file** still sends the PDF itself. You'll have to choose the contact in WhatsApp for this one.
+
+## 26. Customers from your phone contacts (version 42)
+
+**One-time step:**
+1. Tap **+ New customer**.
+2. Under **Customer name**, tap **📇 Add contacts to search**.
+3. Your contact list opens. Tick all your customers (you can select many) and tap **Done**.
+
+The app saves only those names and mobile numbers, and only on this phone. They aren't sent to Google Sheets.
+
+**Every time after that:** start typing a name (or part of a number) in **Customer name**. Matching contacts appear underneath. Tap one to fill in the name and mobile number.
+- **Number format:** numbers are tidied to 10 digits, and landlines are left out.
+- **Existing customers:** people who are already customers don't appear.
+- **New contacts later:** tap **📇 Add more contacts to search** at any time. Contacts already saved aren't added twice.
+- **What you need:** Google Chrome on Android. Without it, type the details as before.
+
+## 27. Special prices for bulk customers (version 44)
+
+1. Open the customer and tap **Edit details**.
+2. Under each milk type or newspaper there's a **Special price ₹** box, with the normal price shown beside it.
+3. Type this customer's price per packet or copy, for example **30**. Leave the box empty to use the normal price.
+4. Tap **Save & sync**. The app asks:
+   - **OK:** use the new price for the whole of this month, from the 1st.
+   - **Cancel:** use it only from today.
+
+From then on, every day's delivery, extra packets and bills for that customer use their special price. If you later change the normal price of a milk type, customers with a special price keep theirs. The customer card and the Excel export show it, for example "Amul Gold Full Cream × 20 @ ₹30".

@@ -160,6 +160,7 @@ nav button.on svg{background:var(--blue2)}
 .tile small{margin-top:6px}
 .sheet .in{border-radius:22px 22px 0 0}
 .datebox,.datenav .nb{border-radius:14px}
+main{padding-bottom:96px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -191,7 +192,7 @@ nav button.on svg{background:var(--blue2)}
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbx58t5OQ57saiLuHkglUC_q2IxvFJTgLfySKeBvOjQxKhWcPkdc2iMbQsFRrWU_OIUTOA/exec';
 const SYNC_KEY = 'abcd';
 /* ========================================================================== */
-const APP_VERSION = '39';
+const APP_VERSION = '44';
 const syncUrl = () => SYNC_URL || S.settings.url || '';
 const syncKey = () => SYNC_URL ? SYNC_KEY : (S.settings.key || '');
 
@@ -326,6 +327,8 @@ const custName = id => (cust(id) || {}).name || '(deleted)';
 const isPaper = pid => (prod(pid) || {}).cat === 'Newspaper';
 const prodName = id => { const p = prod(id); return !p ? '(old entry)' : p.cat === 'Newspaper' ? p.type : p.brand + ' ' + p.type; };
 const priceFor = (p, date) => p.cat === 'Newspaper' && num(p.sun) > 0 && new Date(date + 'T00:00').getDay() === 0 ? num(p.sun) : num(p.price);
+const ownPrice = (c, pid) => { const it = c && (c.items || []).find(x => x.productId === pid && x.price !== '' && x.price != null && num(x.price) > 0); return it ? num(it.price) : 0; };
+const custPrice = (c, p, date) => ownPrice(c, p.id) || priceFor(p, date);
 const unitOf = (pid, n) => isPaper(pid) ? (r2(n) === 1 ? 'copy' : 'copies') : (r2(n) === 1 ? 'packet' : 'packets');
 const cp = n => r2(n) + (r2(n) === 1 ? ' newspaper' : ' newspapers');
 const lessOf = d => d.planned != null && d.planned !== '' && d.status !== 'Skipped' ? Math.max(0, num(d.planned) - num(d.packets)) : 0;
@@ -360,7 +363,7 @@ const pausedOn = (c, date, paper) => (c.pauses || []).some(x => x.from <= date &
 const pauseNow = c => (c.pauses || []).filter(x => x.to >= today()).sort((a, b) => a.from.localeCompare(b.from))[0];
 const pauseText = x => `${x.what === 'Both' ? 'Milk & newspapers' : x.what === 'Milk' ? 'Milk' : 'Newspapers'} stopped ${fmtDate(x.from)}${x.to !== x.from ? ' – ' + fmtDate(x.to) : ''}`;
 const live = cid => !!IX().c[cid];   // customer still exists
-const planText = c => (c.items || []).map(it => `${prodName(it.productId)} × ${r2(num(it.packets))}`).join(', ');
+const planText = c => (c.items || []).map(it => `${prodName(it.productId)} × ${r2(num(it.packets))}${ownPrice(c, it.productId) ? ' @ ' + money(ownPrice(c, it.productId)) : ''}`).join(', ');
 
 /* ---------- money calculations (cached per change) ---------- */
 const delivered = d => d.status === 'Delivered';
@@ -450,8 +453,10 @@ function openSheet(html) { $('#sheetIn').innerHTML = html; $('#sheet').classList
 function closeSheet() { $('#sheet').classList.remove('open'); }
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
 
-const itemRow = (it, cat) => `<div class="row irow" style="margin-top:6px;flex-wrap:nowrap"><select class="ip" aria-label="${cat === 'Newspaper' ? 'Newspaper' : 'Milk type'}">${prodOptions(it.productId, cat)}</select>
-  <input class="ik qty" type="text" autocomplete="off" inputmode="numeric" value="${esc(it.packets)}" aria-label="${cat === 'Newspaper' ? 'Copies' : 'Packets'} per day"><button type="button" class="st irm" aria-label="Remove">✕</button></div>`;
+const normalTxt = pid => { const p = prod(pid); return p ? 'normal ' + money(num(p.price)) : ''; };
+const itemRow = (it, cat) => `<div class="irow" style="margin-top:8px"><div class="row" style="flex-wrap:nowrap"><select class="ip" aria-label="${cat === 'Newspaper' ? 'Newspaper' : 'Milk type'}">${prodOptions(it.productId, cat)}</select>
+  <input class="ik qty" type="text" autocomplete="off" inputmode="numeric" value="${esc(it.packets)}" aria-label="${cat === 'Newspaper' ? 'Copies' : 'Packets'} per day"><button type="button" class="st irm" aria-label="Remove">✕</button></div>
+  <div class="row" style="flex-wrap:nowrap;margin-top:4px;align-items:center;gap:8px"><span class="muted" style="flex:none;font-size:14px">Special price ₹</span><input class="ipr qty" type="text" autocomplete="off" inputmode="decimal" placeholder="—" value="${it.price !== '' && it.price != null && num(it.price) > 0 ? esc(it.price) : ''}" aria-label="Special price for this customer"><span class="muted inorm" style="font-size:13px">${normalTxt(it.productId)}</span></div></div>`;
 function field(f, v) {
   const [k, label, type, req, cat] = f;
   const id = 'f_' + k;
@@ -471,6 +476,47 @@ function field(f, v) {
   if (type === 'items') return `<h2 style="margin:18px 0 0">${esc(label)}</h2>${inp}`;
   return `<label for="${id}">${esc(label)}${req ? ' *' : ''}</label>${inp}`;
 }
+const canPickContact = () => 'contacts' in navigator && 'ContactsManager' in window;
+const cleanPhone = t => { let d = String(t || '').replace(/\D/g, ''); if (d.length > 10 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d.startsWith('0')) d = d.slice(1); return d; };
+const CKEY = 'mbContacts';
+const savedContacts = () => { try { return JSON.parse(localStorage.getItem(CKEY) || '[]'); } catch (e) { return []; } };
+async function importContacts() {
+  let list;
+  try { list = await navigator.contacts.select(['name', 'tel'], { multiple: true }); }
+  catch (e) { toast('Could not open contacts'); return 0; }
+  if (!list || !list.length) return 0;
+  const have = savedContacts(), seen = new Set(have.map(x => x.p));
+  let added = 0;
+  list.forEach(ct => {
+    const name = ((ct.name || [])[0] || '').trim();
+    const all = [...new Set((ct.tel || []).map(cleanPhone).filter(n => n.length >= 10))];
+    const mob = all.filter(n => /^[6-9]\d{9}$/.test(n)), nums = mob.length ? mob : all;
+    nums.forEach(p => { if (name && !seen.has(p)) { seen.add(p); have.push({ n: name, p }); added++; } });
+  });
+  try { localStorage.setItem(CKEY, JSON.stringify(have)); } catch (e) { toast('Could not save contacts'); return 0; }
+  toast(added + ' contact' + (added === 1 ? '' : 's') + ' added to search');
+  return added;
+}
+function contactSearch() {
+  const nm = $('#f_name'); if (!nm) return;
+  nm.setAttribute('autocomplete', 'off');
+  nm.insertAdjacentHTML('afterend', '<div id="cSug" style="display:grid;gap:6px;margin-top:6px"></div>' +
+    (canPickContact() ? '<button type="button" class="btn alt sm" id="cImp" style="margin-top:6px"></button>' : ''));
+  const box = $('#cSug'), imp = $('#cImp');
+  const label = () => { if (!imp) return; const n = savedContacts().length; imp.textContent = n ? `📇 Add more contacts to search (${n} saved)` : '📇 Add contacts to search'; };
+  const used = () => new Set(S.customers.map(c => cleanPhone(c.phone)).filter(Boolean));
+  const show = () => {
+    const q = nm.value.trim().toLowerCase(), all = savedContacts();
+    if (!q || !all.length) { box.innerHTML = ''; return; }
+    const u = used(), words = q.split(/\s+/);
+    const hits = all.filter(x => !u.has(x.p) && words.every(w => x.n.toLowerCase().includes(w) || x.p.includes(w)))
+      .sort((a, b) => (b.n.toLowerCase().startsWith(q) - a.n.toLowerCase().startsWith(q)) || a.n.localeCompare(b.n)).slice(0, 6);
+    box.innerHTML = hits.map((x, i) => `<button type="button" class="btn alt" data-i="${i}" style="justify-content:space-between;text-align:left;display:flex;gap:8px"><span>${esc(x.n)}</span><span class="muted">${x.p}</span></button>`).join('');
+    box.onclick = ev => { const b = ev.target.closest('[data-i]'); if (!b) return; const x = hits[+b.dataset.i]; nm.value = x.n; $('#f_phone').value = x.p; box.innerHTML = ''; };
+  };
+  nm.addEventListener('input', show);
+  if (imp) { label(); imp.onclick = async () => { await importContacts(); label(); show(); nm.focus(); }; }
+}
 function editForm(t, id, preset) {
   const def = T[t];
   const old = id ? S[t].find(r => r.id === id) : null;
@@ -483,12 +529,13 @@ function editForm(t, id, preset) {
     <button class="btn alt" type="button" id="cancel">Cancel</button>
     ${id ? '<button class="btn red" type="button" id="del">Delete</button>' : ''}</div></form>`);
   if (t === 'deliveries') {
-    $('#f_customerId').addEventListener('change', e => { const c = cust(e.target.value); if (c) { $('#f_boyId').value = c.boyId || ''; if (c.items && c.items[0] && !$('#f_productId').value) { $('#f_productId').value = c.items[0].productId; $('#f_price').value = priceFor(prod(c.items[0].productId) || {}, $('#f_date').value || today()); } } });
-    $('#f_productId').addEventListener('change', e => { const p = prod(e.target.value); if (p) $('#f_price').value = priceFor(p, $('#f_date').value || today()); });
-    if (!id && !$('#f_price').value && $('#f_productId').value) $('#f_price').value = priceFor(prod($('#f_productId').value) || {}, $('#f_date').value || today());
+    $('#f_customerId').addEventListener('change', e => { const c = cust(e.target.value); if (c) { $('#f_boyId').value = c.boyId || ''; if (c.items && c.items[0] && !$('#f_productId').value) { $('#f_productId').value = c.items[0].productId; $('#f_price').value = custPrice(c, prod(c.items[0].productId) || {}, $('#f_date').value || today()); } } });
+    $('#f_productId').addEventListener('change', e => { const p = prod(e.target.value); if (p) $('#f_price').value = custPrice(cust($('#f_customerId').value), p, $('#f_date').value || today()); });
+    if (!id && !$('#f_price').value && $('#f_productId').value) $('#f_price').value = custPrice(cust($('#f_customerId').value), prod($('#f_productId').value) || {}, $('#f_date').value || today());
   }
   if (t === 'purchases') $('#f_productId').addEventListener('change', e => { const pp = prod(e.target.value); if (pp && $('#f_cost').value === '' && pp.cost !== '' && pp.cost != null) $('#f_cost').value = pp.cost; });
   if (t === 'customers') {
+    if (!id) contactSearch();
     $('#f_area').addEventListener('change', e => {
       if (e.target.value !== '__new') return;
       const n = (prompt('Name of the new route') || '').trim();
@@ -497,7 +544,8 @@ function editForm(t, id, preset) {
       e.target.value = n || '';
     });
     document.querySelectorAll('.addItem').forEach(b => b.onclick = () => $('#f_items_' + b.dataset.cat).insertAdjacentHTML('beforeend', itemRow({ productId: '', packets: 1 }, b.dataset.cat)));
-    document.querySelectorAll('.items').forEach(box => box.addEventListener('click', e => { if (e.target.classList.contains('irm')) e.target.closest('.irow').remove(); }));
+    document.querySelectorAll('.items').forEach(box => { box.addEventListener('click', e => { if (e.target.classList.contains('irm')) e.target.closest('.irow').remove(); });
+      box.addEventListener('change', e => { if (e.target.classList.contains('ip')) e.target.closest('.irow').querySelector('.inorm').textContent = normalTxt(e.target.value); }); });
   }
   $('#cancel').onclick = closeSheet;
   if (id) $('#del').onclick = () => {
@@ -511,7 +559,7 @@ function editForm(t, id, preset) {
     for (const [k, label, type, req] of def.fields) {
       if (type === 'items') {
         if (out._done) continue; out._done = 1;
-        out.items = [...document.querySelectorAll('.irow')].map(r => ({ productId: r.querySelector('.ip').value, packets: num(r.querySelector('.ik').value) })).filter(x => x.productId && x.packets > 0);
+        out.items = [...document.querySelectorAll('.irow')].map(r => { const pv = r.querySelector('.ipr').value.trim(); return { productId: r.querySelector('.ip').value, packets: num(r.querySelector('.ik').value), price: pv !== '' && num(pv) > 0 ? num(pv) : '' }; }).filter(x => x.productId && x.packets > 0);
         continue;
       }
       const el = $('#f_' + k); if (!el) continue;
@@ -523,13 +571,23 @@ function editForm(t, id, preset) {
       out[k] = v;
     }
     delete out._done;
+    let changed = 0;
+    if (t === 'customers' && old) {
+      const key = it => it.productId + '=' + (num(it.price) > 0 ? num(it.price) : '');
+      const was = new Set((old.items || []).map(key)), now = (out.items || []).map(key);
+      const diff = [...new Set([...(old.items || []), ...(out.items || [])].map(it => it.productId))].filter(pid => ownPrice(old, pid) !== ownPrice(out, pid));
+      if (diff.length) {
+        const m1 = thisMonth() + '-01';
+        const from = confirm('Prices changed for ' + out.name + '.\n\nOK = use the new price for all of ' + monthName(thisMonth()) + ' (from 1st)\nCancel = only from today') ? m1 : today();
+        for (const d of S.deliveries) if (d.customerId === out.id && diff.includes(d.productId) && d.date >= from) { const pp = prod(d.productId); if (!pp) continue; touch(d.date); d.price = custPrice(out, pp, d.date); d.amount = r2(num(d.packets) * d.price); changed++; }
+      }
+    }
     if (t === 'purchases') { out.amount = purchaseAmt(out); const pp = prod(out.productId); if (pp && out.cost !== '') pp.cost = out.cost; }
     if (t === 'deliveries') { touch(out.date, old && old.date); out.litres = litresOf(out.productId, out.packets); out.amount = r2(num(out.packets) * num(out.price)); delete out.qty; delete out.shift; }
-    let changed = 0;
     if (t === 'products') {
       const from = out.from; delete out.from;
       if (old && (num(old.price) !== num(out.price) || num(old.sun) !== num(out.sun)) && from) {
-        for (const d of S.deliveries) if (d.productId === out.id && d.date >= from) { touch(d.date); d.price = priceFor(out, d.date); d.amount = r2(num(d.packets) * d.price); changed++; }
+        for (const d of S.deliveries) if (d.productId === out.id && d.date >= from) { touch(d.date); d.price = custPrice(cust(d.customerId), out, d.date); d.amount = r2(num(d.packets) * d.price); changed++; }
       }
       if (out.cat === 'Newspaper') out.size = 0;
       if (old && num(old.size) !== num(out.size)) for (const d of S.deliveries) if (d.productId === out.id && touch(d.date) === undefined) d.litres = r2(num(d.packets) * num(out.size) / 1000);
@@ -677,7 +735,7 @@ function genRound(date) {
     for (const it of c.items || []) {
       const p = prod(it.productId), q = num(it.packets);
       if (!p || q <= 0 || have.has(c.id + '|' + p.id) || skip.has(date + '|' + c.id + '|' + p.id) || pausedOn(c, date, p.cat === 'Newspaper')) continue;
-      const pr = priceFor(p, date);
+      const pr = custPrice(c, p, date);
       S.deliveries.push({ id: uid(), date, customerId: c.id, productId: p.id, boyId: c.boyId || '', packets: q, planned: q, extra: false, price: pr, litres: litresOf(p.id, q), amount: r2(q * pr), status: 'Pending', notes: '' });
       have.add(c.id + '|' + p.id); n++;
     }
@@ -1346,7 +1404,7 @@ function products(only) {
       const v = ip.value === '' ? num(p.price) : num(ip.value), sv = is ? (is.value === '' ? '' : num(is.value)) : p.sun;
       if (v === num(p.price) && num(sv) === num(p.sun)) return;
       p.price = v; if (is) p.sun = sv; np++;
-      for (const d of S.deliveries) if (d.productId === p.id && d.date >= from) { touch(d.date); d.price = priceFor(p, d.date); d.amount = r2(num(d.packets) * d.price); nd++; }
+      for (const d of S.deliveries) if (d.productId === p.id && d.date >= from) { touch(d.date); d.price = custPrice(cust(d.customerId), p, d.date); d.amount = r2(num(d.packets) * d.price); nd++; }
     });
     if (!np) return toast('No prices changed');
     render(); saveSync(np + (np === 1 ? ' price' : ' prices') + ' updated' + (nd ? ' · ' + nd + ' deliveries from ' + fmtDate(from) + ' repriced' : ''));
@@ -1925,7 +1983,7 @@ function load(d) {
   S.products.forEach(p => { if (!p.cat) p.cat = 'Milk'; });
   if (!S.products.some(p => p.cat === 'Newspaper')) S.products.push(...PAPERS.map(p => Object.assign({}, p)));
   S.products.forEach(p => { if (p.cat === 'Newspaper' && !num(p.price)) { p.price = 2;
-    S.deliveries.forEach(d => { if (d.productId === p.id && !num(d.price)) { touch(d.date); d.price = priceFor(p, d.date); d.amount = r2(num(d.packets) * d.price); } }); } });
+    S.deliveries.forEach(d => { if (d.productId === p.id && !num(d.price)) { touch(d.date); d.price = custPrice(cust(d.customerId), p, d.date); d.amount = r2(num(d.packets) * d.price); } }); } });
   for (const k of ['boys', 'customers', 'distribution', 'deliveries', 'payments', 'invoices', 'purchases']) if (!Array.isArray(S[k])) S[k] = [];
   S.customers.forEach(c => { if (!Array.isArray(c.items)) c.items = []; if (!c.svcType) c.svcType = 'None'; });
   if (!Array.isArray(S.settings.routes)) S.settings.routes = blank().settings.routes;
